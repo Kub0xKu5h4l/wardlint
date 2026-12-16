@@ -1,0 +1,119 @@
+import ssl
+import socket
+from datetime import datetime
+from urllib.parse import urlparse
+from config import DEFAULT_TIMEOUT
+
+# check https and ssl cert status for a url
+def scan_ssl(url: str):
+    parsed = urlparse(url)
+    hostname = parsed.hostname
+    port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+    https_enabled = (parsed.scheme == 'https')
+
+    result = {
+        'https_enabled': 'Yes' if https_enabled else 'No',
+        'ssl_valid': 'Unknown',
+        'issuer': 'N/A',
+        'expiry_date': 'N/A',
+        'days_remaining': 'N/A',
+        'findings': []
+    }
+
+    if not https_enabled:
+        result['ssl_valid'] = 'Disabled'
+        result['findings'].append({
+            'category': 'SSL / HTTPS',
+            'check_name': 'HTTPS Encryption',
+            'status': 'Disabled',
+            'severity': 'High',
+            'description': 'Website is using unencrypted HTTP connection.',
+            'recommendation': 'Migrate website to HTTPS with an SSL/TLS certificate to secure user traffic.'
+        })
+        return result
+
+    # TODO: check TLS version (1.2/1.3) and cipher suite later
+    context = ssl.create_default_context()
+    try:
+        with socket.create_connection((hostname, port), timeout=DEFAULT_TIMEOUT) as sock:
+            with context.wrap_socket(sock, server_hostname=hostname) as ssock:
+                cert = ssock.getpeercert()
+
+                issuer_dict = dict(x[0] for x in cert.get('issuer', []))
+                issuer_name = issuer_dict.get('organizationName') or issuer_dict.get('commonName') or 'Unknown Issuer'
+                result['issuer'] = issuer_name
+
+                not_after_str = cert.get('notAfter')
+                if not_after_str:
+                    # cert date format is like 'May 17 23:59:59 2026 GMT'
+                    expiry_date = datetime.strptime(not_after_str, '%b %d %H:%M:%S %Y %Z')
+                    result['expiry_date'] = expiry_date.strftime('%Y-%m-%d')
+                    
+                    # TODO: switch utcnow() to timezone-aware datetime later
+                    days_remaining = (expiry_date - datetime.utcnow()).days
+                    result['days_remaining'] = str(days_remaining)
+
+                    if days_remaining <= 0:
+                        result['ssl_valid'] = 'Expired'
+                        result['findings'].append({
+                            'category': 'SSL / HTTPS',
+                            'check_name': 'SSL Certificate Expiry',
+                            'status': 'Expired',
+                            'severity': 'High',
+                            'description': f"SSL certificate expired on {result['expiry_date']}.",
+                            'recommendation': 'Renew your SSL certificate immediately.'
+                        })
+                    elif days_remaining < 30:
+                        result['ssl_valid'] = 'Expiring Soon'
+                        result['findings'].append({
+                            'category': 'SSL / HTTPS',
+                            'check_name': 'SSL Certificate Expiry',
+                            'status': 'Expiring Soon',
+                            'severity': 'Medium',
+                            'description': f"SSL certificate expires in {days_remaining} days on {result['expiry_date']}.",
+                            'recommendation': 'Plan certificate renewal before expiry.'
+                        })
+                    else:
+                        result['ssl_valid'] = 'Valid'
+                        result['findings'].append({
+                            'category': 'SSL / HTTPS',
+                            'check_name': 'SSL Certificate Validity',
+                            'status': 'Valid',
+                            'severity': 'Info',
+                            'description': f"SSL certificate is valid. Issued by {issuer_name}. Expires in {days_remaining} days.",
+                            'recommendation': 'Maintain auto-renewal for SSL certificate.'
+                        })
+                else:
+                    result['ssl_valid'] = 'Valid'
+    except ssl.SSLError as e:
+        result['ssl_valid'] = 'Invalid'
+        result['findings'].append({
+            'category': 'SSL / HTTPS',
+            'check_name': 'SSL Certificate Verification',
+            'status': 'Invalid / Error',
+            'severity': 'High',
+            'description': f"SSL handshake or certificate validation failed: {str(e)}",
+            'recommendation': 'Install a valid, trusted SSL/TLS certificate issued by a recognized Certificate Authority.'
+        })
+    except (socket.error, socket.timeout) as e:
+        result['ssl_valid'] = 'Connection Error'
+        result['findings'].append({
+            'category': 'SSL / HTTPS',
+            'check_name': 'SSL Connection',
+            'status': 'Failed',
+            'severity': 'High',
+            'description': f"Failed to connect to SSL port 443 on {hostname}: {str(e)}",
+            'recommendation': 'Ensure SSL service is running and port 443 is open.'
+        })
+    except Exception as e:
+        result['ssl_valid'] = 'Error'
+        result['findings'].append({
+            'category': 'SSL / HTTPS',
+            'check_name': 'SSL Check',
+            'status': 'Error',
+            'severity': 'Medium',
+            'description': f"SSL evaluation error: {str(e)}",
+            'recommendation': 'Verify web server TLS configuration.'
+        })
+
+    return result

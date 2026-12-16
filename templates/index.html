@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}SecureScan - Home{% endblock %}
+
+{% block content %}
+<!-- hero -->
+<section class="hero-section py-5 bg-gradient-hero text-white position-relative">
+    <div class="container py-4">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-9">
+                <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-bold mb-3 text-uppercase letter-spacing">
+                    <i class="fa-solid fa-shield-virus me-1"></i> Non-Intrusive Security Auditor
+                </span>
+                <h1 class="display-4 fw-extrabold mb-3">SecureScan: Web Security Audit & Report Generator</h1>
+                <p class="lead text-light text-opacity-90 mb-4 mx-auto style-lead">
+                    Instantly analyze website security configurations, HTTP response headers, SSL/TLS certificates, and cookie attributes. Get a comprehensive security score and download a professional PDF report locally.
+                </p>
+
+                <!-- url form -->
+                <div class="card card-scan-box p-3 p-md-4 shadow-lg border-0 bg-white text-dark rounded-4">
+                    <form action="{{ url_for('scan') }}" method="POST" id="scanForm">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-9">
+                                <div class="input-group input-group-lg">
+                                    <span class="input-group-text bg-light border-end-0 text-muted">
+                                        <i class="fa-solid fa-globe"></i>
+                                    </span>
+                                    <input type="text" 
+                                           name="url" 
+                                           id="urlInput" 
+                                           class="form-control form-control-lg border-start-0 ps-0" 
+                                           placeholder="Enter website URL (e.g., https://example.com or example.com)" 
+                                           required 
+                                           autofocus>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold d-flex align-items-center justify-content-center gap-2" id="scanBtn">
+                                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                                    <span>Start Scan</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <!-- loading spinner -->
+                    <div id="loadingIndicator" class="d-none mt-3 p-3 bg-light rounded-3 text-center">
+                        <div class="spinner-border text-primary me-2" role="status">
+                            <span class="visually-hidden">Scanning...</span>
+                        </div>
+                        <span class="fw-semibold text-secondary">Analyzing website security configurations... Please wait a moment.</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- features -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Comprehensive Security Auditing</h2>
+            <p class="text-muted">Safe, automated analysis across key defensive security vectors.</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- headers -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm rounded-4 p-3 feature-card">
+                    <div class="card-body text-center">
+                        <div class="feature-icon bg-primary-subtle text-primary rounded-circle mb-3 mx-auto">
+                            <i class="fa-solid fa-heading fs-3"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">Security Headers</h5>
+                        <p class="text-muted small">
+                            Checks Content-Security-Policy, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, and Permissions-Policy.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ssl -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm rounded-4 p-3 feature-card">
+                    <div class="card-body text-center">
+                        <div class="feature-icon bg-success-subtle text-success rounded-circle mb-3 mx-auto">
+                            <i class="fa-solid fa-lock fs-3"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">HTTPS / SSL Check</h5>
+                        <p class="text-muted small">
+                            Evaluates SSL/TLS certificate validity, issuer, expiration dates, days remaining, and HTTPS encryption enforcement.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- cookies -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm rounded-4 p-3 feature-card">
+                    <div class="card-body text-center">
+                        <div class="feature-icon bg-warning-subtle text-warning rounded-circle mb-3 mx-auto">
+                            <i class="fa-solid fa-cookie-bite fs-3"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">Cookie Security</h5>
+                        <p class="text-muted small">
+                            Inspects session cookies for essential protective attributes including Secure, HttpOnly, and SameSite flags.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- pdf -->
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm rounded-4 p-3 feature-card">
+                    <div class="card-body text-center">
+                        <div class="feature-icon bg-info-subtle text-info rounded-circle mb-3 mx-auto">
+                            <i class="fa-solid fa-file-pdf fs-3"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">PDF Report</h5>
+                        <p class="text-muted small">
+                            Generates downloadable, executive-ready PDF audit reports stored locally in SQLite database and disk.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- recent scans -->
+{% if recent_scans %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i> Recent Scans</h3>
+            <a href="{{ url_for('reports') }}" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold">View All History &rarr;</a>
+        </div>
+        <div class="row g-3">
+            {% for scan in recent_scans %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge {% if scan.risk_level == 'Low Risk' %}bg-success{% elif scan.risk_level == 'Medium Risk' %}bg-warning text-dark{% else %}bg-danger{% endif %} rounded-pill">
+                                {{ scan.risk_level }}
+                            </span>
+                            <span class="fw-bold text-dark fs-5">{{ scan.score }}/100</span>
+                        </div>
+                        <h6 class="fw-bold text-truncate text-primary mb-1" title="{{ scan.target_url }}">{{ scan.target_url }}</h6>
+                        <p class="text-muted small mb-3"><i class="fa-regular fa-calendar me-1"></i> {{ scan.created_at }}</p>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('result', scan_id=scan.id) }}" class="btn btn-sm btn-light border w-50 fw-semibold">
+                                <i class="fa-solid fa-eye me-1"></i> Result
+                            </a>
+                            <a href="{{ url_for('download_report', scan_id=scan.id) }}" class="btn btn-sm btn-outline-primary w-50 fw-semibold">
+                                <i class="fa-solid fa-download me-1"></i> PDF
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

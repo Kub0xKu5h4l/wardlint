@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History - SecureScan{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-extrabold text-dark mb-1">
+                <i class="fa-solid fa-clock-rotate-left text-primary me-2"></i> Scan History Log
+            </h2>
+            <p class="text-muted mb-0">View previous website security scan reports stored in local SQLite database.</p>
+        </div>
+        <a href="{{ url_for('index') }}" class="btn btn-primary fw-bold shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="fa-solid fa-plus"></i> New Scan
+        </a>
+    </div>
+
+    {% if scans %}
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="ps-4">Scan ID</th>
+                        <th>Target Website URL</th>
+                        <th>Scan Date & Time</th>
+                        <th class="text-center">Score</th>
+                        <th class="text-center">Risk Level</th>
+                        <th class="pe-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in scans %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-muted">#{{ scan.id }}</td>
+                        <td>
+                            <div class="fw-bold text-dark text-break">{{ scan.target_url }}</div>
+                            <small class="text-muted">{{ scan.final_url }}</small>
+                        </td>
+                        <td class="small text-muted">
+                            <i class="fa-regular fa-calendar me-1"></i> {{ scan.created_at }}
+                        </td>
+                        <td class="text-center">
+                            <span class="fw-bold fs-6">{{ scan.score }}/100</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge 
+                                {% if scan.risk_level == 'Low Risk' %}bg-success
+                                {% elif scan.risk_level == 'Medium Risk' %}bg-warning text-dark
+                                {% else %}bg-danger{% endif %} rounded-pill px-3 py-2">
+                                {{ scan.risk_level }}
+                            </span>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <div class="btn-group">
+                                <a href="{{ url_for('result', scan_id=scan.id) }}" class="btn btn-sm btn-light border fw-semibold" title="View Detailed Audit">
+                                    <i class="fa-solid fa-eye text-primary me-1"></i> View Result
+                                </a>
+                                <a href="{{ url_for('download_report', scan_id=scan.id) }}" class="btn btn-sm btn-outline-primary fw-semibold" title="Download PDF Report">
+                                    <i class="fa-solid fa-download me-1"></i> PDF
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm rounded-4 text-center p-5 bg-white">
+        <div class="my-4">
+            <i class="fa-solid fa-folder-open text-muted opacity-50 display-1 mb-3"></i>
+            <h4 class="fw-bold text-dark">No Previous Scans Found</h4>
+            <p class="text-muted">You haven't conducted any website scans yet.</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary fw-bold mt-2">
+                <i class="fa-solid fa-magnifying-glass me-1"></i> Run First Scan Now
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
