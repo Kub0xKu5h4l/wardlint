@@ -1,9 +1,9 @@
 import sqlite3
-from app import init_db, get_db_connection
+from wardlint.storage.sqlite import init_db, get_db_connection
 
 def test_init_db(tmp_path, monkeypatch):
     db_path = tmp_path / 'test.db'
-    monkeypatch.setattr('app.DATABASE_PATH', str(db_path))
+    monkeypatch.setattr('wardlint.storage.sqlite.DATABASE_PATH', str(db_path))
     init_db()
     conn = get_db_connection()
     cursor = conn.cursor()

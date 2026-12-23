@@ -1,12 +1,12 @@
 import os
-import sqlite3
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file
 import urllib3
 
 # hide warnings when scanning sites with bad/self-signed certs
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-from config import SECRET_KEY, DATABASE_PATH
+from config import SECRET_KEY
+from wardlint.storage.sqlite import get_db_connection, init_db
 from wardlint.core.target import validate_url
 from wardlint.core.fetch import scan_info
 from wardlint.checks.headers import scan_headers
@@ -18,51 +18,6 @@ from wardlint.reporting.pdf import generate_pdf_report
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
-
-def get_db_connection():
-    conn = sqlite3.connect(DATABASE_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
-
-# set up sqlite tables if this is the first run
-def init_db():
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS scans (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            target_url TEXT NOT NULL,
-            final_url TEXT,
-            status_code INTEGER,
-            response_time REAL,
-            server_header TEXT,
-            content_type TEXT,
-            https_enabled TEXT,
-            ssl_valid TEXT,
-            score INTEGER,
-            risk_level TEXT,
-            report_path TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-    ''')
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS findings (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            scan_id INTEGER,
-            category TEXT,
-            check_name TEXT,
-            status TEXT,
-            severity TEXT,
-            description TEXT,
-            recommendation TEXT,
-            FOREIGN KEY(scan_id) REFERENCES scans(id)
-        );
-    ''')
-
-    conn.commit()
-    conn.close()
 
 init_db()
 

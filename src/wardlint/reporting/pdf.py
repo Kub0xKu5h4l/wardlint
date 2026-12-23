@@ -4,7 +4,8 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from config import REPORTS_DIR
+import config
+REPORTS_DIR = config.REPORTS_DIR
 
 # builds the pdf audit report for a scan and returns the file path
 def generate_pdf_report(scan_data, findings):
