@@ -1,4 +1,4 @@
-from scanners.cookie_scanner import scan_cookies
+from wardlint.checks.cookies import scan_cookies
 
 class MockResponse:
     def __init__(self, cookies):

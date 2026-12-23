@@ -1,5 +1,5 @@
 import pytest
-from scanners.score_calculator import calculate_score
+from wardlint.core.scoring import calculate_score
 
 def test_calculate_score_perfect():
     score, risk = calculate_score([])
@@ -18,7 +18,6 @@ def test_calculate_score_deductions_and_clamping():
         {'category': 'Cookie Security', 'check_name': 'Cookie HttpOnly Flag', 'status': 'Missing'},
         {'category': 'Cookie Security', 'check_name': 'Cookie SameSite Flag', 'status': 'Missing'},
     ]
-    # Sum: 15+15+10+10+25+30+10+10+5 = 130 deduction, clamped at 0
     score, risk = calculate_score(findings)
     assert score == 0
     assert risk == 'High Risk'

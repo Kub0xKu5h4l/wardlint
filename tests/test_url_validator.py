@@ -1,5 +1,5 @@
 import pytest
-from scanners.url_validator import validate_url
+from wardlint.core.target import validate_url
 
 def test_validate_url_public(monkeypatch):
     monkeypatch.setattr('socket.gethostbyname', lambda host: '93.184.216.34')

@@ -7,14 +7,14 @@ import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 from config import SECRET_KEY, DATABASE_PATH
-from scanners.url_validator import validate_url
-from scanners.info_scanner import scan_info
-from scanners.header_scanner import scan_headers
-from scanners.ssl_scanner import scan_ssl
-from scanners.cookie_scanner import scan_cookies
-from scanners.redirect_scanner import scan_redirects
-from scanners.score_calculator import calculate_score
-from reports.pdf_generator import generate_pdf_report
+from wardlint.core.target import validate_url
+from wardlint.core.fetch import scan_info
+from wardlint.checks.headers import scan_headers
+from wardlint.checks.tls import scan_ssl
+from wardlint.checks.cookies import scan_cookies
+from wardlint.checks.redirects import scan_redirects
+from wardlint.core.scoring import calculate_score
+from wardlint.reporting.pdf import generate_pdf_report
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
@@ -28,7 +28,7 @@ def get_db_connection():
 def init_db():
     conn = get_db_connection()
     cursor = conn.cursor()
-    
+
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS scans (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -166,7 +166,7 @@ def scan():
 def result(scan_id):
     conn = get_db_connection()
     scan_row = conn.execute('SELECT * FROM scans WHERE id = ?', (scan_id,)).fetchone()
-    
+
     if not scan_row:
         conn.close()
         flash('Requested scan result was not found.', 'danger')

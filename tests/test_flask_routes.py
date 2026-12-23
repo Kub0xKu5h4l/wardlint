@@ -1,5 +1,5 @@
 import pytest
-from app import app, init_db
+from app import init_db, app
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):

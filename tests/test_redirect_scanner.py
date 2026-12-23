@@ -1,4 +1,4 @@
-from scanners.redirect_scanner import scan_redirects
+from wardlint.checks.redirects import scan_redirects
 
 def test_scan_redirects_no_redirect():
     info_res = {'redirect_count': 0, 'target_url': 'https://example.com', 'final_url': 'https://example.com'}

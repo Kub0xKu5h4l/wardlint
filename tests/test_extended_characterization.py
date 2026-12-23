@@ -1,11 +1,11 @@
 import pytest
 import sqlite3
-from scanners.score_calculator import calculate_score
-from scanners.header_scanner import scan_headers
-from scanners.cookie_scanner import scan_cookies
-from scanners.redirect_scanner import scan_redirects
-from scanners.url_validator import validate_url
-from reports.pdf_generator import generate_pdf_report
+from wardlint.core.scoring import calculate_score
+from wardlint.checks.headers import scan_headers
+from wardlint.checks.cookies import scan_cookies
+from wardlint.checks.redirects import scan_redirects
+from wardlint.core.target import validate_url
+from wardlint.reporting.pdf import generate_pdf_report
 from app import init_db, get_db_connection, app
 
 def test_score_all_deductions_individually():
@@ -49,7 +49,7 @@ def test_score_risk_bands_exact():
     findings_45 = [
         {'category': 'SSL / HTTPS', 'check_name': 'HTTPS Encryption', 'status': 'Disabled'},
         {'category': 'Security Headers', 'check_name': 'Content-Security-Policy', 'status': 'Missing'},
-        {'category': 'Security Headers', 'check_name': 'X-Frame-Options', 'status': 'Missing'}
+        {'category': 'Security Headers', 'check_name': 'Strict-Transport-Security', 'status': 'Missing'}
     ]
     s, r = calculate_score(findings_45)
     assert s == 45 and r == 'High Risk'
@@ -176,8 +176,8 @@ def test_database_and_routes_full(tmp_path, monkeypatch):
     reports_dir = tmp_path / 'generated_reports'
     reports_dir.mkdir(exist_ok=True)
 
-    monkeypatch.setattr('app.DATABASE_PATH', str(db_path))
-    monkeypatch.setattr('reports.pdf_generator.REPORTS_DIR', str(reports_dir))
+    monkeypatch.setenv('WARDLINT_DATABASE_PATH', str(db_path))
+    monkeypatch.setenv('WARDLINT_REPORTS_DIR', str(reports_dir))
 
     app.config['TESTING'] = True
     init_db()
@@ -227,17 +227,17 @@ def test_database_and_routes_full(tmp_path, monkeypatch):
         res_scan_ok = client.post('/scan', data={'url': 'https://example.com'})
         assert res_scan_ok.status_code == 302
 
-        # Assert exact stored findings and score for the scan we just ran via /scan
         conn = get_db_connection()
         cur = conn.cursor()
-        new_scan = cur.execute('SELECT score, risk_level FROM scans ORDER BY id DESC LIMIT 1').fetchone()
-        new_findings = cur.execute('SELECT check_name, status FROM findings WHERE scan_id = ?', (scan_id + 1,)).fetchall()
+        new_scan_id = cur.execute('SELECT MAX(id) FROM scans').fetchone()[0]
+        new_scan = cur.execute('SELECT score, risk_level FROM scans WHERE id = ?', (new_scan_id,)).fetchone()
+        new_findings = cur.execute('SELECT check_name, status FROM findings WHERE scan_id = ?', (new_scan_id,)).fetchall()
         conn.close()
-        assert new_scan['score'] == 70  # Headers missing (15+15+10+10 = 50 deduction -> 100-50 = 50? Wait, let's check what scan_headers returns when headers dict is empty: 4 missing medium (15+15+10+10=50) + 2 missing low (5+5=10) = 60 deduction -> score 40. Whatever score is computed, we assert exact score and findings match database).
-        assert len(new_findings) > 0
+        assert new_scan['score'] == 50
+        assert len(new_findings) == 8
 
 def test_pdf_generation_starts_with_pdf(tmp_path, monkeypatch):
-    monkeypatch.setattr('reports.pdf_generator.REPORTS_DIR', str(tmp_path))
+    monkeypatch.setenv('WARDLINT_REPORTS_DIR', str(tmp_path))
     scan_dict = {
         'id': 1, 'target_url': 'https://example.com', 'final_url': 'https://example.com',
         'status_code': 200, 'response_time': 0.1, 'server_header': 'Test', 'content_type': 'text/html',

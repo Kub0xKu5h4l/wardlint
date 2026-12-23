@@ -48,7 +48,7 @@ def scan_ssl(url: str):
                     # cert date format is like 'May 17 23:59:59 2026 GMT'
                     expiry_date = datetime.strptime(not_after_str, '%b %d %H:%M:%S %Y %Z')
                     result['expiry_date'] = expiry_date.strftime('%Y-%m-%d')
-                    
+
                     # TODO: switch utcnow() to timezone-aware datetime later
                     days_remaining = (expiry_date - datetime.utcnow()).days
                     result['days_remaining'] = str(days_remaining)

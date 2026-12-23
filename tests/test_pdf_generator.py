@@ -1,7 +1,7 @@
-from reports.pdf_generator import generate_pdf_report
+from wardlint.reporting.pdf import generate_pdf_report
 
 def test_generate_pdf_report(tmp_path, monkeypatch):
-    monkeypatch.setattr('reports.pdf_generator.REPORTS_DIR', str(tmp_path))
+    monkeypatch.setenv('WARDLINT_REPORTS_DIR', str(tmp_path))
     scan_dict = {
         'id': 1,
         'target_url': 'https://example.com',
