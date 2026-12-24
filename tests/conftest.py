@@ -2,7 +2,12 @@ import sys
 import tempfile
 import atexit
 import os
+import sys
+import tempfile
+import atexit
+import os
 import pytest
+import socket
 from pathlib import Path
 
 _tmpdir = tempfile.mkdtemp()
@@ -28,6 +33,15 @@ _real_db_path = _repo_root / 'database' / 'securescan.db'
 _real_reports_dir = _repo_root / 'generated_reports'
 _db_initial_state = (_real_db_path.exists(), _real_db_path.stat().st_size, _real_db_path.stat().st_mtime_ns) if _real_db_path.exists() else (False, None, None)
 _reports_initial_files = set(f.name for f in _real_reports_dir.glob('*')) if _real_reports_dir.exists() else set()
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Block real network requests in tests; url_validator DNS patches still work via gethostbyname mock."""
+    import requests
+    original_get = requests.get
+    def blocked_get(*args, **kwargs):
+        raise RuntimeError('Network access blocked in tests')
+    monkeypatch.setattr(requests, 'get', blocked_get)
 
 @pytest.fixture(scope='session', autouse=True)
 def session_guard():

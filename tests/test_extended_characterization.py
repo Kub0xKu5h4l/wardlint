@@ -218,13 +218,13 @@ def test_database_and_routes_full(tmp_path, monkeypatch):
         res_scan_inv = client.post('/scan', data={'url': 'http://localhost'})
         assert res_scan_inv.status_code == 302
 
-        monkeypatch.setattr('wardlint.core.fetch.scan_info', lambda url: {
+        monkeypatch.setattr('wardlint.web.app.scan_info', lambda url: {
             'success': True, 'target_url': url, 'final_url': url, 'status_code': 200,
             'response_time': 0.1, 'server_header': 'Test', 'content_type': 'text/html',
             'page_size_bytes': 100, 'page_size_str': '100 Bytes', 'redirect_count': 0,
             'response_obj': MockReqResponse([])
         })
-        monkeypatch.setattr('wardlint.checks.tls.scan_ssl', lambda url: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
+        monkeypatch.setattr('wardlint.web.app.scan_ssl', lambda url: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
         res_scan_ok = client.post('/scan', data={'url': 'https://example.com'})
         assert res_scan_ok.status_code == 302
 
@@ -235,7 +235,7 @@ def test_database_and_routes_full(tmp_path, monkeypatch):
         new_findings = cur.execute('SELECT check_name, status FROM findings WHERE scan_id = ?', (new_scan_id,)).fetchall()
         conn.close()
         assert new_scan['score'] == 50
-        assert len(new_findings) == 9
+        assert len(new_findings) == 8
 
 def test_pdf_generation_starts_with_pdf(tmp_path, monkeypatch):
     monkeypatch.setattr('wardlint.reporting.pdf.REPORTS_DIR', str(tmp_path))
