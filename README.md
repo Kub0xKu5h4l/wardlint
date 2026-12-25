@@ -35,17 +35,19 @@ wardlint web --host 127.0.0.1 --port 5000
 - **Cookies**: Secure, HttpOnly, and SameSite flag analysis.
 - **Redirects**: HTTP-to-HTTPS upgrade checks and redirect chains.
 - **Scoring & Reporting**: 0-100 security score, risk level classification, and PDF report generation via web UI.
-- *Note: Actionable fix snippets, OWASP/CWE mapping, SARIF reporting, and GitHub Action integration are out of scope (planned for future phases).*
+- **Remediation & Mapping**: OWASP Top 10:2025 and CWE mapping for findings, plus actionable fix snippets (Nginx, Apache, Flask, Express) for headers and cookies, and guidance for TLS, HTML, and DNS findings (starting points to test before deploying).
+- **CLI & Output**: CLI text output displays references and indented fix snippets for failing findings only. JSON output includes `references` and `fix` in findings. Scoring rules can be customized programmatically via `calculate_score(findings, deductions=...)`.
+- *Note: SARIF reporting and GitHub Action integration are planned for future phases.*
 
 ## Safety
 - **Passive by default**: Performs GET/HEAD requests, TLS handshakes, and DNS lookups only. No exploitation, brute-forcing, or payload injection.
 - Public mode blocks private, loopback, and link-local IP addresses.
 
 ## Roadmap & Planned Features
-- **Phase 2**: Safety hardening (redirect-hop validation, IPv6/getaddrinfo, local/staging mode).
-- **Phase 3**: New checks (header value strength validation, HTML/SRI audit, DNS trust checks like SPF/DMARC).
-- **Phase 4**: Auto-fix code snippets (Nginx, Apache, Flask, Express) and OWASP/CWE mapping.
-- **Phase 5**: JSON/SARIF output, GitHub Action integration.
+- **Phase 2**: Safety hardening (completed).
+- **Phase 3**: Extended security checks (completed).
+- **Phase 4**: Remediation, OWASP/CWE mapping, and overridable scoring rules (completed).
+- **Phase 5**: JSON/SARIF output, GitHub Action integration, and containerization.
 
 ## Origin
 WardLint evolved from **SecureScan**, a monolithic Flask application (preserved on tag `v1-original`). Refactored into a modular library with clean src-layout packaging, reusable core engine, CLI, and web UI.
