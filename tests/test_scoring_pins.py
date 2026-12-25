@@ -1,3 +1,5 @@
+import pytest
+
 from wardlint.core.scoring import calculate_score
 
 
@@ -130,3 +132,88 @@ def test_pin_risk_thresholds_and_floor():
     ])
     assert score_0 == 0
     assert risk_0 == 'High Risk'
+
+
+@pytest.mark.parametrize(
+    "check_name,expected_score",
+    [
+        ("Content-Security-Policy", 85),
+        ("Strict-Transport-Security", 85),
+        ("X-Frame-Options", 90),
+        ("X-Content-Type-Options", 90),
+    ],
+)
+def test_pin_core_header_alone(check_name, expected_score):
+    findings = [{'category': 'Security Headers', 'check_name': check_name, 'status': 'Missing'}]
+    score, _ = calculate_score(findings)
+    assert score == expected_score
+
+
+@pytest.mark.parametrize(
+    "check_name,expected_score",
+    [
+        ("HSTS Configuration", 95),
+        ("CSP Security Directives", 95),
+        ("X-Frame-Options Value", 95),
+        ("Referrer-Policy Value", 97),
+        ("X-Content-Type-Options Value", 95),
+        ("Missing SRI Integrity", 95),
+        ("Mixed Content", 90),
+        ("Unsafe Target Blank", 97),
+        ("Insecure Form Action", 90),
+        ("SPF Record", 95),
+        ("DMARC Record", 95),
+        ("CAA Record", 97),
+        ("security.txt", 97),
+    ],
+)
+def test_pin_once_per_check_name_alone(check_name, expected_score):
+    findings = [{'check_name': check_name, 'status': 'Missing'}]
+    score, _ = calculate_score(findings)
+    assert score == expected_score
+
+
+def test_pin_cookie_flags():
+    score, _ = calculate_score([{'category': 'Cookie Security', 'check_name': "Cookie 'a' - HttpOnly Flag", 'status': 'Missing'}])
+    assert score == 90
+
+    score, _ = calculate_score([{'category': 'Cookie Security', 'check_name': "Cookie 'a' - SameSite Flag", 'status': 'Missing'}])
+    assert score == 95
+
+    score, _ = calculate_score([
+        {'category': 'Cookie Security', 'check_name': "Cookie 'a' - HttpOnly Flag", 'status': 'Missing'},
+        {'category': 'Cookie Security', 'check_name': "Cookie 'b' - HttpOnly Flag", 'status': 'Missing'},
+    ])
+    assert score == 80
+
+    score, _ = calculate_score([
+        {'category': 'Cookie Security', 'check_name': "Cookie 'a' - SameSite Flag", 'status': 'Missing'},
+        {'category': 'Cookie Security', 'check_name': "Cookie 'b' - SameSite Flag", 'status': 'Missing'},
+    ])
+    assert score == 90
+
+
+@pytest.mark.parametrize("status", ["Invalid", "Invalid / Error", "Failed"])
+def test_pin_ssl_failure_statuses(status):
+    findings = [{'category': 'SSL / HTTPS', 'check_name': 'SSL Certificate', 'status': status}]
+    score, _ = calculate_score(findings)
+    assert score == 70
+
+
+def test_pin_ssl_two_expired():
+    findings = [
+        {'category': 'SSL / HTTPS', 'check_name': 'SSL Certificate', 'status': 'Expired'},
+        {'category': 'SSL / HTTPS', 'check_name': 'SSL Certificate', 'status': 'Expired'},
+    ]
+    score, _ = calculate_score(findings)
+    assert score == 40
+
+
+def test_pin_category_guards():
+    findings = [
+        {'category': 'Wrong Category', 'check_name': 'Content-Security-Policy', 'status': 'Missing'},
+        {'category': 'Wrong Category', 'check_name': "Cookie 'session' - Secure Flag", 'status': 'Missing'},
+        {'category': 'Wrong Category', 'check_name': 'SSL Certificate', 'status': 'Expired'},
+    ]
+    score, _ = calculate_score(findings)
+    assert score == 100
