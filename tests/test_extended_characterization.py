@@ -8,7 +8,7 @@ from wardlint.core.scoring import calculate_score
 from wardlint.core.target import validate_url
 from wardlint.reporting.pdf import generate_pdf_report
 from wardlint.storage.sqlite import get_db_connection, init_db
-from wardlint.web.app import app
+from wardlint.web.app import create_app
 
 
 def test_score_all_deductions_individually():
@@ -182,8 +182,8 @@ def test_database_and_routes_full(tmp_path, monkeypatch):
     monkeypatch.setenv('WARDLINT_DATABASE_PATH', str(db_path))
     monkeypatch.setenv('WARDLINT_REPORTS_DIR', str(reports_dir))
 
-    app.config['TESTING'] = True
-    init_db()
+    app = create_app({'TESTING': True, 'DATABASE_PATH': str(db_path), 'REPORTS_DIR': str(reports_dir)})
+    init_db(str(db_path))
 
     conn = get_db_connection()
     cur = conn.cursor()

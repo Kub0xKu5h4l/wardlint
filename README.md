@@ -55,4 +55,4 @@ ruff check .
 ```
 
 ## License
-MIT
+MIT (LICENSE file added at release)

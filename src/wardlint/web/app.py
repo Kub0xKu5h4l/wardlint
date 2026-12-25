@@ -9,9 +9,10 @@ from wardlint.core.engine import FetchError, ValidationError, run_scan
 from wardlint.reporting.pdf import generate_pdf_report
 from wardlint.storage.sqlite import get_db_connection, init_db
 
+app = Flask(__name__, template_folder='templates', static_folder='static')
+
 
 def create_app(test_config=None):
-    app = Flask(__name__, template_folder='templates', static_folder='static')
     cfg = load_config()
 
     secret_key = (test_config or {}).get('SECRET_KEY') or cfg['SECRET_KEY']
@@ -35,8 +36,6 @@ def create_app(test_config=None):
 
     return app
 
-app = create_app()
-
 @app.route('/')
 def index():
     conn = get_db_connection()
@@ -49,7 +48,7 @@ def scan():
     raw_url = request.form.get('url', '').strip()
 
     try:
-        result = run_scan(raw_url)
+        result = run_scan(raw_url, allow_private=False)
     except ValidationError as e:
         flash(str(e), 'danger')
         return redirect(url_for('index'))

@@ -1,14 +1,17 @@
 import time
 import warnings
+from urllib.parse import urljoin
 
 import requests
 from urllib3.exceptions import InsecureRequestWarning
 
 from wardlint.core.config import load_config
+from wardlint.core.models import ScanSnapshot
+from wardlint.core.target import validate_url
 
 
-# grabs basic HTTP info and response metadata for the target url
-def scan_info(url: str):
+# grabs basic HTTP info and response metadata for the target url with manual redirect validation
+def scan_info(url: str, allow_private: bool = False, **_kwargs):
     cfg = load_config()
     timeout = cfg['DEFAULT_TIMEOUT']
     user_agent = cfg['USER_AGENT']
@@ -21,22 +24,56 @@ def scan_info(url: str):
 
     start_time = time.time()
     try:
-        # TODO: maybe add retry logic for flaky connections later
+        current_url = url
+        redirect_count = 0
+        max_redirects = 5
+        response = None
+        history = []
+
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', InsecureRequestWarning)
-            response = requests.get(
-                url,
-                headers=headers,
-                timeout=timeout,
-                allow_redirects=True,
-                verify=False  # ignore ssl errors for self-signed certs
-            )
+            while True:
+                is_valid, validated_url, err_msg = validate_url(current_url, allow_private=allow_private)
+                if not is_valid:
+                    return {
+                        'success': False,
+                        'error': f"Redirect validation failed for {current_url}: {err_msg}"
+                    }
+
+                resp = requests.get(
+                    validated_url,
+                    headers=headers,
+                    timeout=timeout,
+                    allow_redirects=False,
+                    verify=False  # ignore ssl errors for self-signed certs
+                )
+
+                if resp.is_redirect or resp.status_code in (301, 302, 303, 307, 308):
+                    location = resp.headers.get('Location')
+                    if not location:
+                        response = resp
+                        break
+
+                    redirect_count += 1
+                    if redirect_count > max_redirects:
+                        return {
+                            'success': False,
+                            'error': f"Maximum redirect hops ({max_redirects}) exceeded."
+                        }
+
+                    history.append(resp)
+                    next_url = urljoin(current_url, location)
+                    current_url = next_url
+                else:
+                    response = resp
+                    break
+
+        response.history = history
         elapsed_time = round(time.time() - start_time, 2)
 
         server_header = response.headers.get('Server', 'Not Specified / Unknown')
         content_type = response.headers.get('Content-Type', 'Unknown')
         page_size = len(response.content)
-        redirect_count = len(response.history)
         final_url = response.url
 
         if page_size < 1024:
@@ -46,20 +83,24 @@ def scan_info(url: str):
         else:
             size_str = f"{round(page_size / (1024 * 1024), 2)} MB"
 
-        return {
-            'success': True,
-            'target_url': url,
-            'final_url': final_url,
-            'status_code': response.status_code,
-            'response_time': elapsed_time,
-            'server_header': server_header,
-            'content_type': content_type,
-            'page_size_bytes': page_size,
-            'page_size_str': size_str,
-            'redirect_count': redirect_count,
-            'response_obj': response,
-            'error': None
-        }
+        return ScanSnapshot(
+            success=True,
+            target_url=url,
+            final_url=final_url,
+            status_code=response.status_code,
+            response_time=elapsed_time,
+            server_header=server_header,
+            content_type=content_type,
+            page_size_bytes=page_size,
+            page_size_str=size_str,
+            redirect_count=len(history),
+            headers=dict(response.headers),
+            cookies=dict(response.cookies),
+            body=response.content,
+            hops=[h.url for h in history],
+            error=None,
+            response_obj=response
+        )
     except requests.exceptions.Timeout:
         return {
             'success': False,

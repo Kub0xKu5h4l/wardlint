@@ -4,6 +4,7 @@ import sys
 import pytest
 
 from wardlint.cli import main
+from wardlint.core.engine import ValidationError
 from wardlint.core.models import Finding, ScanResult
 
 
@@ -126,3 +127,25 @@ def test_cli_scan_error(monkeypatch):
     with pytest.raises(SystemExit) as excinfo:
         main()
     assert excinfo.value.code == 2
+
+def test_cli_scan_allow_private(monkeypatch):
+    mock_result = ScanResult(
+        url="http://localhost",
+        final_url="http://localhost",
+        status_code=200,
+        response_time=0.1,
+        server_header="Test",
+        content_type="text/html",
+        https_enabled="No",
+        ssl_valid="N/A",
+        score=90,
+        risk_level="Low Risk",
+        findings=[]
+    )
+    monkeypatch.setattr('wardlint.cli.run_scan', lambda url, allow_private=False, **_kwargs: mock_result if allow_private else (_ for _ in ()).throw(ValidationError("Prohibited")))
+    monkeypatch.setattr(sys, 'argv', ['wardlint', 'scan', 'http://localhost', '--allow-private'])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main()
+    assert excinfo.value.code == 0
+
