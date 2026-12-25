@@ -1,4 +1,11 @@
+import pytest
+
 from wardlint.checks.dns_trust import _resolve_dns, scan_dns_trust
+
+
+@pytest.fixture(autouse=True)
+def mock_validate_url(monkeypatch):
+    monkeypatch.setattr('wardlint.checks.dns_trust.validate_url', lambda url, allow_private=False: (True, url, ''))
 
 
 def test_dns_trust_pass_cases(monkeypatch):
