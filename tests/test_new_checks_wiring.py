@@ -89,3 +89,38 @@ def test_engine_passes_allow_private(monkeypatch):
 
     run_scan('https://127.0.0.1', allow_private=True)
     assert True in passed_args
+
+
+def test_run_scan_html_sri_finding(monkeypatch):
+    class MockResp:
+        def __init__(self, u):
+            self.status_code = 200
+            self.headers = {}
+            self.cookies = {}
+            self.content = b'<html><head><script src="https://cdn.other.com/script.js"></script></head><body></body></html>'
+            self.url = u
+        def close(self):
+            pass
+
+    def mock_scan_info(url, allow_private=False):
+        return {
+            'success': True,
+            'target_url': url,
+            'final_url': url,
+            'status_code': 200,
+            'response_time': 0.1,
+            'server_header': 'Test',
+            'content_type': 'text/html',
+            'page_size_bytes': 100,
+            'page_size_str': '100 Bytes',
+            'redirect_count': 0,
+            'response_obj': MockResp(url)
+        }
+
+    monkeypatch.setattr('wardlint.core.engine.scan_info', mock_scan_info)
+    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
+    monkeypatch.setattr('wardlint.core.engine.validate_url', lambda url, allow_private=False: (True, url, ''))
+
+    result = run_scan('https://example.com')
+    finding_titles = {f.title for f in result.findings}
+    assert 'Missing SRI Integrity' in finding_titles

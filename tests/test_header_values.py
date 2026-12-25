@@ -39,3 +39,21 @@ def test_header_values_x_content_type_options():
     headers_bad = {'X-Content-Type-Options': 'sniff'}
     findings_bad = scan_header_values(headers_bad)
     assert any(f['check_name'] == 'X-Content-Type-Options Value' and f['status'] == 'Invalid' for f in findings_bad)
+
+
+def test_header_values_csp_strict():
+    headers = {'Content-Security-Policy': "default-src 'self'"}
+    findings = scan_header_values(headers)
+    assert not any(f['status'] in ('Weak', 'Invalid') for f in findings)
+
+
+def test_header_values_x_frame_options_valid():
+    headers = {'X-Frame-Options': 'DENY'}
+    findings = scan_header_values(headers)
+    assert not any(f['status'] in ('Weak', 'Invalid') for f in findings)
+
+
+def test_header_values_referrer_policy_secure():
+    headers = {'Referrer-Policy': 'no-referrer'}
+    findings = scan_header_values(headers)
+    assert not any(f['status'] in ('Weak', 'Invalid') for f in findings)
