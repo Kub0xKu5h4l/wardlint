@@ -157,7 +157,7 @@ def scan_dns_trust(target_url: str, allow_private: bool = False) -> list[dict]:
         'status': spf_status,
         'severity': 'Low' if spf_status == 'Missing' else 'Info',
         'description': f"SPF record for '{spf_host}' {'is configured' if spf_status == 'Present' else 'is missing' if spf_status == 'Missing' else 'could not be resolved'}.",
-        'recommendation': 'Configure a valid SPF record to prevent email spoofing.',
+        'recommendation': 'Valid SPF record correctly configured.' if spf_status == 'Present' else ('Configure a valid SPF record to prevent email spoofing.' if spf_status == 'Missing' else 'Verify DNS configuration for SPF.'),
         'value': spf_host
     })
 
@@ -188,7 +188,7 @@ def scan_dns_trust(target_url: str, allow_private: bool = False) -> list[dict]:
         'status': dmarc_status,
         'severity': 'Medium' if dmarc_status == 'Missing' else 'Info',
         'description': f"DMARC record {'is configured' if dmarc_status == 'Present' else 'is missing' if dmarc_status == 'Missing' else 'could not be resolved'} for domain hierarchy.",
-        'recommendation': 'Configure a DMARC policy (e.g. p=reject or p=quarantine).',
+        'recommendation': 'Valid DMARC policy configured.' if dmarc_status == 'Present' else ('Configure a DMARC policy (e.g. p=reject or p=quarantine).' if dmarc_status == 'Missing' else 'Verify DNS configuration for DMARC.'),
         'value': norm_host
     })
 
@@ -219,7 +219,7 @@ def scan_dns_trust(target_url: str, allow_private: bool = False) -> list[dict]:
         'status': caa_status,
         'severity': 'Low' if caa_status == 'Missing' else 'Info',
         'description': f"CAA record {'is configured' if caa_status == 'Present' else 'is missing' if caa_status == 'Missing' else 'could not be resolved'} for domain hierarchy.",
-        'recommendation': 'Configure Certificate Authority Authorization (CAA) DNS records.',
+        'recommendation': 'Valid Certificate Authority Authorization (CAA) records configured.' if caa_status == 'Present' else ('Configure Certificate Authority Authorization (CAA) DNS records.' if caa_status == 'Missing' else 'Verify DNS configuration for CAA.'),
         'value': norm_host
     })
 
@@ -235,7 +235,7 @@ def scan_dns_trust(target_url: str, allow_private: bool = False) -> list[dict]:
         'status': sec_status,
         'severity': 'Low' if sec_status == 'Missing' else 'Info',
         'description': f"security.txt file {'is present and valid' if sec_status == 'Present' else 'is missing or lacks Contact line' if sec_status == 'Missing' else 'could not be fetched'}.",
-        'recommendation': 'Publish a security.txt file under /.well-known/security.txt with contact details.',
+        'recommendation': 'Valid security.txt file published under /.well-known/security.txt.' if sec_status == 'Present' else ('Publish a security.txt file under /.well-known/security.txt with contact details.' if sec_status == 'Missing' else 'Verify security.txt accessibility.'),
         'value': norm_host
     })
 
