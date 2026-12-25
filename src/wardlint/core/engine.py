@@ -1,0 +1,74 @@
+from wardlint.checks.cookies import scan_cookies
+from wardlint.checks.headers import scan_headers
+from wardlint.checks.redirects import scan_redirects
+from wardlint.checks.tls import scan_ssl
+from wardlint.core.fetch import scan_info
+from wardlint.core.models import Finding, ScanResult
+from wardlint.core.scoring import calculate_score
+from wardlint.core.target import validate_url
+
+
+class ScanError(Exception):
+    """Base class for scan errors."""
+
+class ValidationError(ScanError):
+    """Raised when URL validation fails."""
+
+class FetchError(ScanError):
+    """Raised when initial fetch fails."""
+
+def run_scan(url: str) -> ScanResult:
+    """
+    Orchestrates the passive security scan sequence.
+
+    Performs URL validation, basic info fetching, security checks (headers,
+    SSL/TLS, cookies, redirects), and calculates the final score.
+    """
+    # 1. Validate URL
+    is_valid, formatted_url, error_msg = validate_url(url.strip())
+    if not is_valid:
+        raise ValidationError(error_msg)
+
+    # 2. Fetch basic site info
+    info_result = scan_info(formatted_url)
+    if not info_result['success']:
+        raise FetchError(info_result['error'])
+
+    response_obj = info_result['response_obj']
+
+    # 3. Run checks
+    header_findings_raw = scan_headers(response_obj.headers)
+
+    ssl_result = scan_ssl(formatted_url)
+    ssl_findings_raw = ssl_result['findings']
+
+    cookie_findings_raw = scan_cookies(response_obj)
+    redirect_findings_raw = scan_redirects(info_result)
+
+    # 4. Merge all findings and convert to Finding objects
+    all_findings_raw = (
+        header_findings_raw +
+        ssl_findings_raw +
+        cookie_findings_raw +
+        redirect_findings_raw
+    )
+
+    findings = [Finding.from_dict(f) for f in all_findings_raw]
+
+    # 5. Calculate score (calculate_score expects dicts for now, so we pass raw)
+    score, risk_level = calculate_score(all_findings_raw)
+
+    # 6. Construct and return ScanResult
+    return ScanResult(
+        url=formatted_url,
+        final_url=info_result['final_url'],
+        status_code=info_result['status_code'],
+        response_time=info_result['response_time'],
+        server_header=info_result['server_header'],
+        content_type=info_result['content_type'],
+        https_enabled=ssl_result['https_enabled'],
+        ssl_valid=ssl_result['ssl_valid'],
+        score=score,
+        risk_level=risk_level,
+        findings=findings
+    )

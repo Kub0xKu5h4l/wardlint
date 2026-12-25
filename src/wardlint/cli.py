@@ -1,0 +1,73 @@
+import argparse
+import json
+import sys
+
+from wardlint.core.engine import FetchError, ValidationError, run_scan
+from wardlint.web.app import create_app
+
+
+def main():
+    parser = argparse.ArgumentParser(description="WardLint: Passive Web Security Auditor")
+    subparsers = parser.add_subparsers(dest='command', required=True)
+
+    # scan parser
+    scan_parser = subparsers.add_parser('scan', help='Scan a target URL')
+    scan_parser.add_argument('url', help='Target URL to scan')
+    scan_parser.add_argument('--format', choices=['text', 'json'], default='text', help='Output format')
+    scan_parser.add_argument('--fail-under', type=int, default=None, help='Fail with exit code 1 if score is below N')
+    scan_parser.add_argument('--output', type=str, default=None, help='Write output to file path')
+
+    # web parser
+    web_parser = subparsers.add_parser('web', help='Start Web UI')
+    web_parser.add_argument('--host', default='127.0.0.1', help='Host to bind')
+    web_parser.add_argument('--port', type=int, default=5000, help='Port to bind')
+
+    args = parser.parse_args()
+
+    if args.command == 'web':
+        app = create_app()
+        app.run(host=args.host, port=args.port)
+        return 0
+
+    if args.command == 'scan':
+        try:
+            result = run_scan(args.url)
+        except (ValidationError, FetchError, Exception) as e:  # noqa: BLE001
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+
+        data = result.to_dict()
+
+        if args.format == 'json':
+            output_text = json.dumps(data, indent=2)
+        else:
+            lines = [
+                f"Target URL: {result.url}",
+                f"Final URL: {result.final_url}",
+                f"Status Code: {result.status_code}",
+                f"Response Time: {result.response_time}s",
+                f"Server: {result.server_header}",
+                f"Content-Type: {result.content_type}",
+                f"HTTPS Enabled: {result.https_enabled}",
+                f"SSL Valid: {result.ssl_valid}",
+                f"Score: {result.score} / 100",
+                f"Risk Level: {result.risk_level}",
+                f"Findings ({len(result.findings)}):"
+            ]
+            for f in result.findings:
+                lines.append(f"  - [{f.severity}] {f.category} / {f.title}: {f.status} - {f.recommendation}")
+            output_text = "\n".join(lines)
+
+        if args.output:
+            with open(args.output, 'w', encoding='utf-8') as f:
+                f.write(output_text)
+        else:
+            print(output_text)
+
+        if args.fail_under is not None and result.score < args.fail_under:
+            sys.exit(1)
+
+        sys.exit(0)
+
+if __name__ == '__main__':
+    main()

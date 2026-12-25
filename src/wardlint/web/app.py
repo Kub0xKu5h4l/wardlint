@@ -1,70 +1,41 @@
+import logging
 import os
-import sqlite3
-from flask import Flask, render_template, request, redirect, url_for, flash, send_file
-import urllib3
+import secrets
 
-# hide warnings when scanning sites with bad/self-signed certs
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+from flask import Flask, flash, redirect, render_template, request, send_file, url_for
 
-from config import SECRET_KEY, DATABASE_PATH
-from scanners.url_validator import validate_url
-from scanners.info_scanner import scan_info
-from scanners.header_scanner import scan_headers
-from scanners.ssl_scanner import scan_ssl
-from scanners.cookie_scanner import scan_cookies
-from scanners.redirect_scanner import scan_redirects
-from scanners.score_calculator import calculate_score
-from reports.pdf_generator import generate_pdf_report
+from wardlint.core.config import load_config
+from wardlint.core.engine import FetchError, ValidationError, run_scan
+from wardlint.reporting.pdf import generate_pdf_report
+from wardlint.storage.sqlite import get_db_connection, init_db
 
-app = Flask(__name__)
-app.secret_key = SECRET_KEY
 
-def get_db_connection():
-    conn = sqlite3.connect(DATABASE_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+def create_app(test_config=None):
+    app = Flask(__name__, template_folder='templates', static_folder='static')
+    cfg = load_config()
 
-# set up sqlite tables if this is the first run
-def init_db():
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS scans (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            target_url TEXT NOT NULL,
-            final_url TEXT,
-            status_code INTEGER,
-            response_time REAL,
-            server_header TEXT,
-            content_type TEXT,
-            https_enabled TEXT,
-            ssl_valid TEXT,
-            score INTEGER,
-            risk_level TEXT,
-            report_path TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-    ''')
+    secret_key = (test_config or {}).get('SECRET_KEY') or cfg['SECRET_KEY']
+    if not secret_key:
+        secret_key = secrets.token_hex(32)
+        logging.warning("WARDLINT_SECRET_KEY not set. Generated a random per-process secret key.")  # noqa: LOG015
+    app.secret_key = secret_key
 
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS findings (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            scan_id INTEGER,
-            category TEXT,
-            check_name TEXT,
-            status TEXT,
-            severity TEXT,
-            description TEXT,
-            recommendation TEXT,
-            FOREIGN KEY(scan_id) REFERENCES scans(id)
-        );
-    ''')
+    debug_val = (test_config or {}).get('DEBUG') if (test_config and 'DEBUG' in test_config) else cfg['DEBUG']
+    app.config['DEBUG'] = debug_val
 
-    conn.commit()
-    conn.close()
+    db_path = (test_config or {}).get('DATABASE_PATH') or cfg['DATABASE_PATH']
+    reports_dir = (test_config or {}).get('REPORTS_DIR') or cfg['REPORTS_DIR']
 
-init_db()
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    os.makedirs(reports_dir, exist_ok=True)
+    init_db(db_path)
+
+    app.config['DATABASE_PATH'] = db_path
+    app.config['REPORTS_DIR'] = reports_dir
+
+    return app
+
+app = create_app()
 
 @app.route('/')
 def index():
@@ -77,32 +48,14 @@ def index():
 def scan():
     raw_url = request.form.get('url', '').strip()
 
-    # check url format and block localhost/private ips
-    is_valid, formatted_url, error_msg = validate_url(raw_url)
-    if not is_valid:
-        flash(error_msg, 'danger')
+    try:
+        result = run_scan(raw_url)
+    except ValidationError as e:
+        flash(str(e), 'danger')
         return redirect(url_for('index'))
-
-    # grab basic site info first so we can reuse the response object
-    info_result = scan_info(formatted_url)
-    if not info_result['success']:
-        flash(info_result['error'], 'danger')
+    except FetchError as e:
+        flash(str(e), 'danger')
         return redirect(url_for('index'))
-
-    response_obj = info_result['response_obj']
-
-    # run the rest of the checks
-    header_findings = scan_headers(response_obj.headers)
-
-    ssl_result = scan_ssl(formatted_url)
-    ssl_findings = ssl_result['findings']
-
-    cookie_findings = scan_cookies(response_obj)
-    redirect_findings = scan_redirects(info_result)
-
-    # merge all findings and compute overall score
-    all_findings = header_findings + ssl_findings + cookie_findings + redirect_findings
-    score, risk_level = calculate_score(all_findings)
 
     # save scan summary into db
     conn = get_db_connection()
@@ -115,20 +68,22 @@ def scan():
             score, risk_level, report_path
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ''', (
-        formatted_url,
-        info_result['final_url'],
-        info_result['status_code'],
-        info_result['response_time'],
-        info_result['server_header'],
-        info_result['content_type'],
-        ssl_result['https_enabled'],
-        ssl_result['ssl_valid'],
-        score,
-        risk_level,
+        result.url,
+        result.final_url,
+        result.status_code,
+        result.response_time,
+        result.server_header,
+        result.content_type,
+        result.https_enabled,
+        result.ssl_valid,
+        result.score,
+        result.risk_level,
         ''
     ))
 
     scan_id = cursor.lastrowid
+
+    all_findings = [f.to_dict() for f in result.findings]
 
     for finding in all_findings:
         cursor.execute('''
@@ -155,8 +110,8 @@ def scan():
         pdf_path = generate_pdf_report(scan_dict, all_findings)
         cursor.execute('UPDATE scans SET report_path = ? WHERE id = ?', (pdf_path, scan_id))
         conn.commit()
-    except Exception as e:
-        flash(f"Scan complete, but PDF generation encountered an error: {str(e)}", "warning")
+    except Exception as e:  # noqa: BLE001
+        flash(f"Scan complete, but PDF generation encountered an error: {e!s}", "warning")
 
     conn.close()
 
@@ -166,7 +121,7 @@ def scan():
 def result(scan_id):
     conn = get_db_connection()
     scan_row = conn.execute('SELECT * FROM scans WHERE id = ?', (scan_id,)).fetchone()
-    
+
     if not scan_row:
         conn.close()
         flash('Requested scan result was not found.', 'danger')

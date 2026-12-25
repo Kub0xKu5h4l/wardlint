@@ -1,17 +1,22 @@
 import os
 from datetime import datetime
-from reportlab.lib.pagesizes import letter
+
 from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from config import REPORTS_DIR
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from wardlint.core.config import load_config
+
 
 # builds the pdf audit report for a scan and returns the file path
 def generate_pdf_report(scan_data, findings):
-    os.makedirs(REPORTS_DIR, exist_ok=True)
+    cfg = load_config()
+    reports_dir = cfg['REPORTS_DIR']
+    os.makedirs(reports_dir, exist_ok=True)
     scan_id = scan_data['id']
     pdf_filename = f"securescan_report_{scan_id}.pdf"
-    pdf_path = os.path.join(REPORTS_DIR, pdf_filename)
+    pdf_path = os.path.join(reports_dir, pdf_filename)
 
     doc = SimpleDocTemplate(
         pdf_path,
@@ -145,13 +150,13 @@ def generate_pdf_report(scan_data, findings):
     for item in findings:
         sev = item.get('severity', 'Info')
         if sev == 'High':
-            sev_str = f"<font color='#DC2626'><b>High</b></font>"
+            sev_str = "<font color='#DC2626'><b>High</b></font>"
         elif sev == 'Medium':
-            sev_str = f"<font color='#D97706'><b>Medium</b></font>"
+            sev_str = "<font color='#D97706'><b>Medium</b></font>"
         elif sev == 'Low':
-            sev_str = f"<font color='#2563EB'><b>Low</b></font>"
+            sev_str = "<font color='#2563EB'><b>Low</b></font>"
         else:
-            sev_str = f"<font color='#16A34A'>Info</font>"
+            sev_str = "<font color='#16A34A'>Info</font>"
 
         findings_data.append([
             Paragraph(item.get('category', ''), body_style),

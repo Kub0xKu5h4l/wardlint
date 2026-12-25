@@ -1,11 +1,20 @@
 import time
+import warnings
+
 import requests
-from config import DEFAULT_TIMEOUT, USER_AGENT
+from urllib3.exceptions import InsecureRequestWarning
+
+from wardlint.core.config import load_config
+
 
 # grabs basic HTTP info and response metadata for the target url
 def scan_info(url: str):
+    cfg = load_config()
+    timeout = cfg['DEFAULT_TIMEOUT']
+    user_agent = cfg['USER_AGENT']
+
     headers = {
-        'User-Agent': USER_AGENT,
+        'User-Agent': user_agent,
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.5'
     }
@@ -13,13 +22,15 @@ def scan_info(url: str):
     start_time = time.time()
     try:
         # TODO: maybe add retry logic for flaky connections later
-        response = requests.get(
-            url,
-            headers=headers,
-            timeout=DEFAULT_TIMEOUT,
-            allow_redirects=True,
-            verify=False  # ignore ssl errors for self-signed certs
-        )
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', InsecureRequestWarning)
+            response = requests.get(
+                url,
+                headers=headers,
+                timeout=timeout,
+                allow_redirects=True,
+                verify=False  # ignore ssl errors for self-signed certs
+            )
         elapsed_time = round(time.time() - start_time, 2)
 
         server_header = response.headers.get('Server', 'Not Specified / Unknown')
@@ -52,9 +63,9 @@ def scan_info(url: str):
     except requests.exceptions.Timeout:
         return {
             'success': False,
-            'error': f"Connection timed out after {DEFAULT_TIMEOUT} seconds while reaching {url}."
+            'error': f"Connection timed out after {timeout} seconds while reaching {url}."
         }
-    except requests.exceptions.ConnectionError as e:
+    except requests.exceptions.ConnectionError:
         return {
             'success': False,
             'error': f"Failed to establish connection to {url}. Website may be offline or unreachable."
@@ -62,5 +73,5 @@ def scan_info(url: str):
     except requests.exceptions.RequestException as e:
         return {
             'success': False,
-            'error': f"HTTP Request error occurred: {str(e)}"
+            'error': f"HTTP Request error occurred: {e!s}"
         }
