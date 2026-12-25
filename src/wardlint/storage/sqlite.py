@@ -6,17 +6,34 @@ from wardlint.core.config import load_config
 
 def get_db_connection(db_path=None):
     if db_path is None:
+        try:
+            from flask import current_app
+            if current_app and 'DATABASE_PATH' in current_app.config:
+                db_path = current_app.config['DATABASE_PATH']
+        except RuntimeError:
+            pass
+    if db_path is None:
         cfg = load_config()
         db_path = cfg['DATABASE_PATH']
+    print("CONNECTING TO DB PATH:", db_path)
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     return conn
 
 def init_db(db_path=None):
     if db_path is None:
+        try:
+            from flask import current_app
+            if current_app and 'DATABASE_PATH' in current_app.config:
+                db_path = current_app.config['DATABASE_PATH']
+        except RuntimeError:
+            pass
+    if db_path is None:
         cfg = load_config()
         db_path = cfg['DATABASE_PATH']
-    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    dirname = os.path.dirname(db_path)
+    if dirname:
+        os.makedirs(dirname, exist_ok=True)
     conn = get_db_connection(db_path)
     cursor = conn.cursor()
 

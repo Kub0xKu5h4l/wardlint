@@ -206,7 +206,32 @@
                                 </span>
                             </td>
                             <td class="small text-muted" style="max-width: 250px;">{{ item.description }}</td>
-                            <td class="pe-4 small fw-medium text-dark" style="max-width: 300px;">{{ item.recommendation }}</td>
+                            <td class="pe-4 small fw-medium text-dark" style="max-width: 300px;">
+                                {{ item.recommendation }}
+                                {% set refs = get_references(item.check_name, item.status) %}
+                                {% if refs %}
+                                <div class="mt-2">
+                                    {% for ref in refs %}
+                                    <span class="badge bg-secondary-subtle text-secondary border me-1">{{ ref }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                {% set fix_data = get_fix(item.check_name, item.status) %}
+                                {% if fix_data %}
+                                <div class="mt-2">
+                                    {% if 'guidance' in fix_data %}
+                                    <div class="text-muted small fst-italic mt-1">{{ fix_data.guidance }}</div>
+                                    {% else %}
+                                        {% for server, snippet in fix_data.items() %}
+                                        <div class="mt-2">
+                                            <strong>{{ server|capitalize }}</strong>
+                                            <pre class="bg-light p-2 rounded small mb-1"><code>{{ snippet }}</code></pre>
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>

@@ -6,6 +6,8 @@ from flask import Flask, flash, redirect, render_template, request, send_file, u
 
 from wardlint.core.config import load_config
 from wardlint.core.engine import FetchError, ValidationError, run_scan
+from wardlint.mapping import get_references
+from wardlint.remediation import get_fix
 from wardlint.reporting.pdf import generate_pdf_report
 from wardlint.storage.sqlite import get_db_connection, init_db
 
@@ -14,6 +16,9 @@ app = Flask(__name__, template_folder='templates', static_folder='static')
 
 def create_app(test_config=None):
     cfg = load_config()
+
+    if test_config:
+        app.config.update(test_config)
 
     secret_key = (test_config or {}).get('SECRET_KEY') or cfg['SECRET_KEY']
     if not secret_key:
@@ -33,6 +38,9 @@ def create_app(test_config=None):
 
     app.config['DATABASE_PATH'] = db_path
     app.config['REPORTS_DIR'] = reports_dir
+
+    app.jinja_env.globals['get_references'] = get_references
+    app.jinja_env.globals['get_fix'] = get_fix
 
     return app
 
@@ -120,6 +128,7 @@ def scan():
 def result(scan_id):
     conn = get_db_connection()
     scan_row = conn.execute('SELECT * FROM scans WHERE id = ?', (scan_id,)).fetchone()
+    print("DEBUG SCAN_ROW:", scan_row)
 
     if not scan_row:
         conn.close()
