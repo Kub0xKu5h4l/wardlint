@@ -9,20 +9,21 @@
   - CLI front-end (`wardlint scan`, `wardlint web`) with JSON output and `--fail-under`.
   - Flask app factory and environment-based configuration.
 
-## Phase 2: Safety Hardening (PLANNED)
+## Phase 2: Safety Hardening (COMPLETED)
 - **Goal**: Harden fetcher, redirect-hop validation, and local/staging scan modes.
 - **Key Deliverables**:
   - Redirect-hop validation and rebinding protection.
   - `getaddrinfo` / IPv6 support.
-  - Explicit local/staging scan mode flags.
+  - Explicit local/staging scan mode flags (`allow_private`).
   - Dependency audit.
 
-## Phase 3: Extended Security Checks (PLANNED)
+## Phase 3: Extended Security Checks (COMPLETED)
 - **Goal**: Expand security check coverage beyond presence/absence.
 - **Key Deliverables**:
   - Header value strength validation (HSTS max-age, CSP strictness).
   - HTML / SRI (Subresource Integrity) audit.
   - DNS trust checks (SPF, DMARC, CAA, security.txt).
+  - example.com score: 50 before, 44 after (CAA and security.txt missing).
 
 ## Phase 4: Remediation & Mapping (PLANNED)
 - **Goal**: Actionable fix suggestions and standard mapping.
