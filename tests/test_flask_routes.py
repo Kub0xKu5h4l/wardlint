@@ -5,7 +5,7 @@ from wardlint.web.app import app
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     db_path = tmp_path / 'test.db'
-    monkeypatch.setattr('wardlint.storage.sqlite.DATABASE_PATH', str(db_path))
+    monkeypatch.setenv('WARDLINT_DATABASE_PATH', str(db_path))
     app.config['TESTING'] = True
     init_db()
     with app.test_client() as client:

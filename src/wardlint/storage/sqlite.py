@@ -1,15 +1,21 @@
 import sqlite3
 import os
-import config
-DATABASE_PATH = config.DATABASE_PATH
+from wardlint.core.config import load_config
 
-def get_db_connection():
-    conn = sqlite3.connect(DATABASE_PATH)
+def get_db_connection(db_path=None):
+    if db_path is None:
+        cfg = load_config()
+        db_path = cfg['DATABASE_PATH']
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     return conn
 
-def init_db():
-    conn = get_db_connection()
+def init_db(db_path=None):
+    if db_path is None:
+        cfg = load_config()
+        db_path = cfg['DATABASE_PATH']
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    conn = get_db_connection(db_path)
     cursor = conn.cursor()
 
     cursor.execute('''

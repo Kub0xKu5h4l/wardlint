@@ -238,7 +238,7 @@ def test_database_and_routes_full(tmp_path, monkeypatch):
         assert len(new_findings) == 8
 
 def test_pdf_generation_starts_with_pdf(tmp_path, monkeypatch):
-    monkeypatch.setattr('wardlint.reporting.pdf.REPORTS_DIR', str(tmp_path))
+    monkeypatch.setenv('WARDLINT_REPORTS_DIR', str(tmp_path))
     scan_dict = {
         'id': 1, 'target_url': 'https://example.com', 'final_url': 'https://example.com',
         'status_code': 200, 'response_time': 0.1, 'server_header': 'Test', 'content_type': 'text/html',

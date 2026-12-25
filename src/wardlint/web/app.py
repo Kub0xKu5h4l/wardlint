@@ -1,19 +1,38 @@
 import os
+import logging
+import secrets
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file
-import urllib3
-
-# hide warnings when scanning sites with bad/self-signed certs
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
-from config import SECRET_KEY
+from wardlint.core.config import load_config
 from wardlint.storage.sqlite import get_db_connection, init_db
 from wardlint.core.engine import run_scan, ValidationError, FetchError
 from wardlint.reporting.pdf import generate_pdf_report
 
-app = Flask(__name__)
-app.secret_key = SECRET_KEY
+def create_app(test_config=None):
+    app = Flask(__name__, template_folder='templates', static_folder='static')
+    cfg = load_config()
 
-init_db()
+    secret_key = (test_config or {}).get('SECRET_KEY') or cfg['SECRET_KEY']
+    if not secret_key:
+        secret_key = secrets.token_hex(32)
+        logging.warning("WARDLINT_SECRET_KEY not set. Generated a random per-process secret key.")
+    app.secret_key = secret_key
+
+    debug_val = (test_config or {}).get('DEBUG') if (test_config and 'DEBUG' in test_config) else cfg['DEBUG']
+    app.config['DEBUG'] = debug_val
+
+    db_path = (test_config or {}).get('DATABASE_PATH') or cfg['DATABASE_PATH']
+    reports_dir = (test_config or {}).get('REPORTS_DIR') or cfg['REPORTS_DIR']
+
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    os.makedirs(reports_dir, exist_ok=True)
+    init_db(db_path)
+
+    app.config['DATABASE_PATH'] = db_path
+    app.config['REPORTS_DIR'] = reports_dir
+
+    return app
+
+app = create_app()
 
 @app.route('/')
 def index():

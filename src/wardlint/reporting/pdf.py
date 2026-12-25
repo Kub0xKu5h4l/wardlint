@@ -4,15 +4,16 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-import config
-REPORTS_DIR = config.REPORTS_DIR
+from wardlint.core.config import load_config
 
 # builds the pdf audit report for a scan and returns the file path
 def generate_pdf_report(scan_data, findings):
-    os.makedirs(REPORTS_DIR, exist_ok=True)
+    cfg = load_config()
+    reports_dir = cfg['REPORTS_DIR']
+    os.makedirs(reports_dir, exist_ok=True)
     scan_id = scan_data['id']
     pdf_filename = f"securescan_report_{scan_id}.pdf"
-    pdf_path = os.path.join(REPORTS_DIR, pdf_filename)
+    pdf_path = os.path.join(reports_dir, pdf_filename)
 
     doc = SimpleDocTemplate(
         pdf_path,

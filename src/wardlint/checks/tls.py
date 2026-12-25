@@ -2,10 +2,13 @@ import ssl
 import socket
 from datetime import datetime
 from urllib.parse import urlparse
-from config import DEFAULT_TIMEOUT
+from wardlint.core.config import load_config
 
 # check https and ssl cert status for a url
 def scan_ssl(url: str):
+    cfg = load_config()
+    timeout = cfg['DEFAULT_TIMEOUT']
+
     parsed = urlparse(url)
     hostname = parsed.hostname
     port = parsed.port or (443 if parsed.scheme == 'https' else 80)
@@ -35,7 +38,7 @@ def scan_ssl(url: str):
     # TODO: check TLS version (1.2/1.3) and cipher suite later
     context = ssl.create_default_context()
     try:
-        with socket.create_connection((hostname, port), timeout=DEFAULT_TIMEOUT) as sock:
+        with socket.create_connection((hostname, port), timeout=timeout) as sock:
             with context.wrap_socket(sock, server_hostname=hostname) as ssock:
                 cert = ssock.getpeercert()
 
