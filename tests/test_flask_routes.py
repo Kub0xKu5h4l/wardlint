@@ -24,3 +24,10 @@ def test_about_route(client):
 def test_reports_route(client):
     res = client.get('/reports')
     assert res.status_code == 200
+
+def test_web_app_rejects_localhost_even_with_env_private(client, monkeypatch):
+    monkeypatch.setenv('WARDLINT_ALLOW_PRIVATE', '1')
+    res = client.post('/scan', data={'url': 'http://localhost'}, follow_redirects=True)
+    assert res.status_code == 200
+    assert b"prohibited" in res.data or b"localhost" in res.data
+

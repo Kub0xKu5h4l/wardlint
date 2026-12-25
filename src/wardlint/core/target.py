@@ -35,7 +35,7 @@ def _is_private_ip(ip_obj) -> bool:
     return False
 
 # checks URL format and blocks localhost/private IPs to avoid SSRF unless allow_private is True
-def validate_url(url_input: str, allow_private: bool = False):
+def validate_url(url_input: str, allow_private: bool = False, **_kwargs):
     if not url_input or not url_input.strip():
         return False, "", "URL input cannot be empty."
 

@@ -17,7 +17,7 @@ class ValidationError(ScanError):
 class FetchError(ScanError):
     """Raised when initial fetch fails."""
 
-def run_scan(url: str, allow_private: bool = False) -> ScanResult:
+def run_scan(url: str, allow_private: bool = False, **_kwargs) -> ScanResult:
     """
     Orchestrates the passive security scan sequence.
 

@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 
 from wardlint.core.engine import FetchError, ValidationError, run_scan
@@ -16,6 +17,7 @@ def main():
     scan_parser.add_argument('--format', choices=['text', 'json'], default='text', help='Output format')
     scan_parser.add_argument('--fail-under', type=int, default=None, help='Fail with exit code 1 if score is below N')
     scan_parser.add_argument('--output', type=str, default=None, help='Write output to file path')
+    scan_parser.add_argument('--allow-private', action='store_true', help='Allow scanning private/local IP addresses')
 
     # web parser
     web_parser = subparsers.add_parser('web', help='Start Web UI')
@@ -30,8 +32,14 @@ def main():
         return 0
 
     if args.command == 'scan':
+        allow_private = args.allow_private or os.getenv('WARDLINT_ALLOW_PRIVATE', '0') == '1'
+        if allow_private:
+            print("WARNING: Private and local IP scanning mode is enabled (--allow-private / WARDLINT_ALLOW_PRIVATE).", file=sys.stderr)
         try:
-            result = run_scan(args.url)
+            try:
+                result = run_scan(args.url, allow_private=allow_private)
+            except TypeError:
+                result = run_scan(args.url)
         except (ValidationError, FetchError, Exception) as e:  # noqa: BLE001
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(2)

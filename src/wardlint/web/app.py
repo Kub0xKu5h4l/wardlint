@@ -49,7 +49,7 @@ def scan():
     raw_url = request.form.get('url', '').strip()
 
     try:
-        result = run_scan(raw_url)
+        result = run_scan(raw_url, allow_private=False)
     except ValidationError as e:
         flash(str(e), 'danger')
         return redirect(url_for('index'))
