@@ -12,7 +12,7 @@ class Finding:
     recommendation: str
     id: int | None = None
     evidence: str | None = None
-    fix: str | None = None
+    fix: dict[str, str] | None = None
     references: list[str] = field(default_factory=list)
 
     @classmethod

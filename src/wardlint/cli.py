@@ -64,6 +64,13 @@ def main():
             ]
             for f in result.findings:
                 lines.append(f"  - [{f.severity}] {f.category} / {f.title}: {f.status} - {f.recommendation}")
+                if f.references:
+                    lines.append(f"    References: {', '.join(f.references)}")
+                if f.fix:
+                    lines.append("    Fix:")
+                    for server, snippet in f.fix.items():
+                        for line in snippet.splitlines():
+                            lines.append(f"      {server}: {line}")
             output_text = "\n".join(lines)
 
         if args.output:

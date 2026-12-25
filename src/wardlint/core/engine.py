@@ -9,6 +9,8 @@ from wardlint.core.fetch import scan_info
 from wardlint.core.models import Finding, ScanResult
 from wardlint.core.scoring import calculate_score
 from wardlint.core.target import validate_url
+from wardlint.mapping import get_references
+from wardlint.remediation import get_fix
 
 
 class ScanError(Exception):
@@ -80,10 +82,21 @@ def run_scan(url: str, allow_private: bool = False, **_kwargs) -> ScanResult:
         dns_findings_raw
     )
 
-    findings = [Finding.from_dict(f) for f in all_findings_raw]
+    processed_findings_raw = []
+    for f in all_findings_raw:
+        check_name = f.get('title') or f.get('check_name', 'Unknown Check')
+        status = f.get('status', 'Unknown')
+        f_copy = dict(f)
+        if not f_copy.get('references'):
+            f_copy['references'] = get_references(check_name, status)
+        if f_copy.get('fix') is None:
+            f_copy['fix'] = get_fix(check_name, status)
+        processed_findings_raw.append(f_copy)
 
-    # 5. Calculate score (calculate_score expects dicts for now, so we pass raw)
-    score, risk_level = calculate_score(all_findings_raw)
+    findings = [Finding.from_dict(f) for f in processed_findings_raw]
+
+    # 5. Calculate score
+    score, risk_level = calculate_score(processed_findings_raw)
 
     # 6. Construct and return ScanResult
     return ScanResult(
