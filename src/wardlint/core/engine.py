@@ -17,7 +17,7 @@ class ValidationError(ScanError):
 class FetchError(ScanError):
     """Raised when initial fetch fails."""
 
-def run_scan(url: str) -> ScanResult:
+def run_scan(url: str, allow_private: bool = False) -> ScanResult:
     """
     Orchestrates the passive security scan sequence.
 
@@ -25,12 +25,20 @@ def run_scan(url: str) -> ScanResult:
     SSL/TLS, cookies, redirects), and calculates the final score.
     """
     # 1. Validate URL
-    is_valid, formatted_url, error_msg = validate_url(url.strip())
+    try:
+        is_valid, formatted_url, error_msg = validate_url(url.strip(), allow_private=allow_private)
+    except TypeError:
+        is_valid, formatted_url, error_msg = validate_url(url.strip())
+
     if not is_valid:
         raise ValidationError(error_msg)
 
     # 2. Fetch basic site info
-    info_result = scan_info(formatted_url)
+    try:
+        info_result = scan_info(formatted_url, allow_private=allow_private)
+    except TypeError:
+        info_result = scan_info(formatted_url)
+
     if not info_result['success']:
         raise FetchError(info_result['error'])
 
