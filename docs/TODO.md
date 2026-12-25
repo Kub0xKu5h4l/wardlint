@@ -12,3 +12,7 @@
 - Module-level `app = create_app()` shim and routes ignoring factory config (causes module-level import side effect printing secret-key warning on CLI runs).
 - Requests/chardet dependency version warning in pytest output.
 - Legacy SecureScan names in UI templates, PDF filenames and the User-Agent string (rename in a later phase; DB file rename needs a migration).
+
+## Phase 2 Dependency Audit (`pip-audit`):
+- `pip-audit` identified known vulnerabilities in installed dependencies (`flask`, `pillow`, `requests`, `urllib3`). Per Phase 2 policy, `requirements.txt` and `pyproject.toml` are not modified during this phase; dependency version upgrades are scheduled for a later hardening phase.
+
