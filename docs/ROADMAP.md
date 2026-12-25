@@ -1,0 +1,46 @@
+# WardLint Roadmap
+
+## Phase 1: Foundation & Characterization (COMPLETED)
+- **Goal**: Transform monolithic SecureScan Flask app into reusable library with CLI and web UI front-ends without behavior changes.
+- **Key Deliverables**:
+  - Comprehensive characterization tests (54 tests passing).
+  - Src-layout packaging (`src/wardlint/`).
+  - Decoupled core engine (`run_scan`).
+  - CLI front-end (`wardlint scan`, `wardlint web`) with JSON output and `--fail-under`.
+  - Flask app factory and environment-based configuration.
+
+## Phase 2: Safety Hardening (PLANNED)
+- **Goal**: Harden fetcher, redirect-hop validation, and local/staging scan modes.
+- **Key Deliverables**:
+  - Redirect-hop validation and rebinding protection.
+  - `getaddrinfo` / IPv6 support.
+  - Explicit local/staging scan mode flags.
+  - Dependency audit.
+
+## Phase 3: Extended Security Checks (PLANNED)
+- **Goal**: Expand security check coverage beyond presence/absence.
+- **Key Deliverables**:
+  - Header value strength validation (HSTS max-age, CSP strictness).
+  - HTML / SRI (Subresource Integrity) audit.
+  - DNS trust checks (SPF, DMARC, CAA, security.txt).
+
+## Phase 4: Remediation & Mapping (PLANNED)
+- **Goal**: Actionable fix suggestions and standard mapping.
+- **Key Deliverables**:
+  - Auto-fix code snippet generator (Nginx, Apache, Flask, Express).
+  - OWASP / CWE mapping for findings.
+  - Configurable scoring rules.
+
+## Phase 5: CI & Ecosystem Integration (PLANNED)
+- **Goal**: CI-native reporting and containerization.
+- **Key Deliverables**:
+  - SARIF and JSON report outputs.
+  - GitHub Action.
+  - Docker container image.
+  - Benchmarks against vulnerable test applications.
+
+## Phase 6: Documentation & Release (PLANNED)
+- **Goal**: Public open-source release (MIT).
+- **Key Deliverables**:
+  - Comprehensive README, documentation, and screenshots.
+  - PyPI release preparation.

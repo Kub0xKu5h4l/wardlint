@@ -1,115 +1,58 @@
-# SecureScan - Web Security Audit & Report Generator
+# WardLint
 
-SecureScan is a local Flask web app built for checking basic website security configurations and generating PDF audit reports without running any intrusive tests.
+WardLint is a **passive web security auditor** designed as a pre-launch security gate. It provides one command, plain-English findings, and a re-scan that proves fixes worked.
 
-## Project Overview
+## Installation
 
-You enter a URL in the local web interface, and the Flask backend runs passive security checks on the target site:
-
-- Checks URL format and blocks private/internal IP ranges to prevent SSRF.
-- Inspects standard HTTP response headers (CSP, HSTS, X-Frame-Options, etc.).
-- Checks HTTPS support and reads TLS/SSL certificate details (validity, issuer, expiry).
-- Verifies cookie security flags (`Secure`, `HttpOnly`, `SameSite`).
-- Tracks HTTP-to-HTTPS redirect behavior and hop count.
-- Computes a security score (0-100) and assigns a risk rating (Low, Medium, High).
-- Saves scan results in a local SQLite database.
-- Exports a downloadable PDF summary report using ReportLab.
-
-## Tech Stack
-
-- **Frontend:** HTML5, CSS3, JavaScript, Bootstrap 5.3, FontAwesome 6
-- **Backend:** Python Flask 3.x
-- **Database:** SQLite3 (`database/securescan.db`)
-- **Networking / SSL:** Python `requests`, `ssl`, `socket`, `urllib`
-- **PDF Generation:** ReportLab
-
-## Project Structure
-
-```text
-securescan/
-│
-├── app.py                     # Main Flask app & routes
-├── config.py                  # App config settings
-├── requirements.txt           # Python dependencies
-├── README.md                  # Project docs
-│
-├── database/
-│   └── securescan.db          # SQLite database (auto-created on first run)
-│
-├── scanners/
-│   ├── __init__.py
-│   ├── url_validator.py       # URL validation & private IP block check
-│   ├── info_scanner.py        # HTTP status, response time, server header, etc.
-│   ├── header_scanner.py      # Security headers (CSP, HSTS, X-Frame-Options, etc.)
-│   ├── ssl_scanner.py         # HTTPS, SSL cert validity, issuer, expiry
-│   ├── cookie_scanner.py      # Secure, HttpOnly, SameSite cookie flags
-│   ├── redirect_scanner.py    # HTTP->HTTPS redirect tracking & count
-│   └── score_calculator.py    # Score out of 100 & risk rating
-│
-├── reports/
-│   ├── __init__.py
-│   └── pdf_generator.py       # ReportLab PDF generation
-│
-├── templates/
-│   ├── base.html              # Base Bootstrap 5 layout
-│   ├── index.html             # Home page & scan form
-│   ├── result.html            # Scan results view
-│   ├── reports.html           # Past scans history
-│   └── about.html             # Safe scanning policy page
-│
-├── static/
-│   ├── css/
-│   │   └── style.css          # Custom styles & risk badges
-│   ├── js/
-│   │   └── main.js            # Frontend UI scripts
-│   └── images/
-│
-└── generated_reports/         # Output folder for PDF reports
+```bash
+python -m venv .venv
+# On Windows: .venv\Scripts\activate
+# On Unix: source .venv/bin/activate
+pip install -e ".[web,dev]"
 ```
 
-## Setup & Running Locally
+## Usage
 
-1. Open a terminal in the project folder:
-```cmd
-cd E:\Projects\SecureScan
+### CLI Scanner
+```bash
+wardlint scan https://example.com --format json --fail-under 80
+```
+- Exit codes:
+  - `0`: Scan completed and score met `--fail-under` threshold.
+  - `1`: Scan completed but score was below `--fail-under`.
+  - `2`: Invalid target URL or scan error.
+
+### Web UI
+```bash
+wardlint web --host 127.0.0.1 --port 5000
 ```
 
-2. Create and activate a virtual environment (Windows PowerShell / CMD):
-```cmd
-python -m venv venv
-venv\Scripts\activate
+## What It Checks Today
+- **Security Headers**: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, etc.
+- **TLS/SSL Certificate**: HTTPS encryption status, issuer, expiry date, validity.
+- **Cookies**: Secure, HttpOnly, and SameSite flag analysis.
+- **Redirects**: HTTP-to-HTTPS upgrade checks and redirect chains.
+- **Scoring**: 0-100 security score and risk level classification.
+- **Reporting**: PDF report generation via web UI.
+
+## Safety
+- **Passive by default**: Performs GET/HEAD requests, TLS handshakes, and DNS lookups only. No exploitation, brute-forcing, or payload injection.
+- Public mode blocks private, loopback, and link-local IP addresses.
+
+## Roadmap & Planned Features
+- **Phase 2**: Safety hardening (redirect-hop validation, IPv6/getaddrinfo, local/staging mode).
+- **Phase 3**: New checks (header value strength validation, HTML/SRI audit, DNS trust checks like SPF/DMARC).
+- **Phase 4**: Auto-fix code snippets (Nginx, Apache, Flask, Express) and OWASP/CWE mapping.
+- **Phase 5**: JSON/SARIF output, GitHub Action integration.
+
+## Origin
+WardLint evolved from **SecureScan**, a monolithic Flask application (preserved on tag `v1-original`). Refactored into a modular library with clean src-layout packaging, reusable core engine, CLI, and web UI.
+
+## Development & Testing
+```bash
+python -m pytest
+ruff check .
 ```
 
-3. Install dependencies:
-```cmd
-pip install -r requirements.txt
-```
-
-4. Start the Flask server:
-```cmd
-python app.py
-```
-
-5. Open `http://localhost:5000` in your browser.
-
-## Database
-
-The app uses a local SQLite database at `database/securescan.db` with two tables:
-
-- **`scans`:** Stores scan metadata, target URL, final URL, response time, score, risk level, and the generated PDF report path.
-- **`findings`:** Stores each check item linked by `scan_id`, along with status, severity, description, and recommendation.
-
-Both tables are created automatically when `app.py` starts up.
-
-## Safe Scanning Note
-
-SecureScan is strictly a passive/defensive assessment tool. It does **not** run any active exploits or attacks, including:
-
-- SQL Injection (SQLi) testing
-- Cross-Site Scripting (XSS) payloads
-- Password or credential brute-forcing
-- Directory brute-forcing or content discovery
-- Port scanning or network vulnerability exploits
-- Authentication / login bypass
-
-All checks only use standard HTTP/HTTPS GET requests and SSL socket handshakes.
+## License
+MIT
