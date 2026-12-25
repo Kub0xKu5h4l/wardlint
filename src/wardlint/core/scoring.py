@@ -1,32 +1,40 @@
 # calculates the overall score (0-100) and risk label from scan findings
-def calculate_score(findings):
+DEFAULT_DEDUCTIONS = {
+    'Missing Content-Security-Policy': 15,
+    'Missing Strict-Transport-Security': 15,
+    'Missing X-Frame-Options': 10,
+    'Missing X-Content-Type-Options': 10,
+    'HTTPS disabled': 25,
+    'SSL expired or invalid': 30,
+    'Cookie Secure missing': 10,
+    'Cookie HttpOnly missing': 10,
+    'Cookie SameSite missing': 5,
+    'HSTS Configuration': 5,
+    'CSP Security Directives': 5,
+    'X-Frame-Options Value': 5,
+    'Referrer-Policy Value': 3,
+    'X-Content-Type-Options Value': 5,
+    'Missing SRI Integrity': 5,
+    'Mixed Content': 10,
+    'Unsafe Target Blank': 3,
+    'Insecure Form Action': 10,
+    'SPF Record': 5,
+    'DMARC Record': 5,
+    'CAA Record': 3,
+    'security.txt': 3,
+}
+
+
+def calculate_score(findings, deductions=None):
     score = 100
 
-    # TODO: move these point values to a config file later if needed
-    deductions = {
-        'Missing Content-Security-Policy': 15,
-        'Missing Strict-Transport-Security': 15,
-        'Missing X-Frame-Options': 10,
-        'Missing X-Content-Type-Options': 10,
-        'HTTPS disabled': 25,
-        'SSL expired or invalid': 30,
-        'Cookie Secure missing': 10,
-        'Cookie HttpOnly missing': 10,
-        'Cookie SameSite missing': 5,
-        'HSTS Configuration': 5,
-        'CSP Security Directives': 5,
-        'X-Frame-Options Value': 5,
-        'Referrer-Policy Value': 3,
-        'X-Content-Type-Options Value': 5,
-        'Missing SRI Integrity': 5,
-        'Mixed Content': 10,
-        'Unsafe Target Blank': 3,
-        'Insecure Form Action': 10,
-        'SPF Record': 5,
-        'DMARC Record': 5,
-        'CAA Record': 3,
-        'security.txt': 3,
-    }
+    deductions_map = dict(DEFAULT_DEDUCTIONS)
+    if deductions is not None:
+        for k, v in deductions.items():
+            if k not in deductions_map:
+                raise ValueError(f"Unknown deduction key: {k}")
+            deductions_map[k] = v
+    deductions = deductions_map
 
     deducted_new_checks = set()
 
