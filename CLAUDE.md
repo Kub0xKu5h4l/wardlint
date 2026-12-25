@@ -88,7 +88,5 @@ call, plain-English user-facing text, `ruff` + `pytest`. No global mutable state
 ## Naming
 - The project was originally called SecureScan and is now **WardLint**. The package is `wardlint`, the CLI is `wardlint`,
   env vars start with `WARDLINT_`.
-- The v1 database file `database/securescan.db` keeps its legacy name during Phase 1 (no behavior change).
-  Renaming it needs a migration and belongs in a later phase. Log it in `docs/TODO.md`, do not change it.
-- The v1 UI, templates and PDFs still say "SecureScan". Changing that text is out of scope for Phase 1; log it in `docs/TODO.md`.
+- The v1 database file `database/securescan.db` keeps its legacy name. Renaming it needs a migration and belongs in a later phase. Log it in `docs/TODO.md`, do not change it.
 - Never rename, rewrite or move anything on `master` or the `v1-original` tag because of the rename.
