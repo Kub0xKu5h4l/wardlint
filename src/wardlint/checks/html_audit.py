@@ -1,3 +1,5 @@
+from urllib.parse import urljoin, urlparse
+
 from bs4 import BeautifulSoup
 
 
@@ -17,54 +19,79 @@ def scan_html_audit(body_bytes: bytes, page_url: str) -> list[dict]:
 
     findings = []
     is_https = page_url.lower().startswith('https://')
+    page_netloc = urlparse(page_url).netloc.lower()
 
-    # 1. External scripts and styles without SRI integrity attribute
+    # 1. External scripts and styles without SRI integrity attribute (different origin)
     scripts = soup.find_all('script', src=True)
-    styles = soup.find_all('link', rel=lambda x: x and any(r.lower() == 'stylesheet' for r in (x if isinstance(x, list) else [x])), href=True)
+
+    def is_relevant_link(x):
+        if not x:
+            return False
+        rels = [r.lower() for r in (x if isinstance(x, list) else x.split())]
+        allowed_rels = {'stylesheet', 'preload', 'modulepreload', 'icon', 'manifest'}
+        return bool(set(rels) & allowed_rels)
+
+    styles = soup.find_all('link', rel=is_relevant_link, href=True)
 
     for tag in scripts:
         src = tag.get('src', '').strip()
-        # Consider absolute URLs or protocol-relative URLs as external/third-party or check all external links
-        if src.startswith(('http://', 'https://', '//')) and not tag.get('integrity'):
-            findings.append({
-                'category': 'HTML / SRI Audit',
-                'check_name': 'Missing SRI Integrity',
-                'status': 'Missing',
-                'severity': 'Medium',
-                'description': f"External script '{src}' lacks Subresource Integrity (SRI) attributes.",
-                'recommendation': 'Add integrity and crossorigin attributes to external scripts.',
-                'evidence': src
-            })
+        if src:
+            abs_url = urljoin(page_url, src)
+            parsed_abs = urlparse(abs_url)
+            if (
+                parsed_abs.scheme in ('http', 'https')
+                and parsed_abs.netloc.lower() != page_netloc
+                and not tag.get('integrity')
+            ):
+                findings.append({
+                    'category': 'HTML / SRI Audit',
+                    'check_name': 'Missing SRI Integrity',
+                    'status': 'Missing',
+                    'severity': 'Medium',
+                    'description': f"External script '{src}' lacks Subresource Integrity (SRI) attributes.",
+                    'recommendation': 'Add integrity and crossorigin attributes to external scripts.',
+                    'evidence': src
+                })
 
     for tag in styles:
         href = tag.get('href', '').strip()
-        if href.startswith(('http://', 'https://', '//')) and not tag.get('integrity'):
-            findings.append({
-                'category': 'HTML / SRI Audit',
-                'check_name': 'Missing SRI Integrity',
-                'status': 'Missing',
-                'severity': 'Medium',
-                'description': f"External stylesheet '{href}' lacks Subresource Integrity (SRI) attributes.",
-                'recommendation': 'Add integrity and crossorigin attributes to external stylesheets.',
-                'evidence': href
-            })
+        if href:
+            abs_url = urljoin(page_url, href)
+            parsed_abs = urlparse(abs_url)
+            if (
+                parsed_abs.scheme in ('http', 'https')
+                and parsed_abs.netloc.lower() != page_netloc
+                and not tag.get('integrity')
+            ):
+                findings.append({
+                    'category': 'HTML / SRI Audit',
+                    'check_name': 'Missing SRI Integrity',
+                    'status': 'Missing',
+                    'severity': 'Medium',
+                    'description': f"External stylesheet '{href}' lacks Subresource Integrity (SRI) attributes.",
+                    'recommendation': 'Add integrity and crossorigin attributes to external stylesheets.',
+                    'evidence': href
+                })
 
     # 2. Mixed content check (http:// resources on https pages)
     if is_https:
-        resource_tags = soup.find_all(['img', 'script', 'link', 'iframe', 'video', 'audio', 'source'], src=True) + \
-                        soup.find_all(['link', 'iframe', 'object'], href=True)
+        resource_tags = soup.find_all(['img', 'script', 'iframe', 'video', 'audio', 'source'], src=True) + \
+                        soup.find_all('link', rel=is_relevant_link, href=True) + \
+                        soup.find_all(['iframe', 'object'], href=True)
         for tag in resource_tags:
             url_val = tag.get('src') or tag.get('href') or ''
-            if url_val.lower().startswith('http://'):
-                findings.append({
-                    'category': 'HTML / SRI Audit',
-                    'check_name': 'Mixed Content',
-                    'status': 'Insecure',
-                    'severity': 'Medium',
-                    'description': f"Insecure HTTP resource '{url_val}' loaded on HTTPS page.",
-                    'recommendation': 'Ensure all embedded resources use HTTPS.',
-                    'evidence': url_val
-                })
+            if url_val:
+                abs_res_url = urljoin(page_url, url_val)
+                if abs_res_url.lower().startswith('http://'):
+                    findings.append({
+                        'category': 'HTML / SRI Audit',
+                        'check_name': 'Mixed Content',
+                        'status': 'Insecure',
+                        'severity': 'Medium',
+                        'description': f"Insecure HTTP resource '{url_val}' loaded on HTTPS page.",
+                        'recommendation': 'Ensure all embedded resources use HTTPS.',
+                        'evidence': url_val
+                    })
 
     # 3. target=_blank links without rel="noopener" / "noreferrer"
     anchors = soup.find_all('a', target=True)

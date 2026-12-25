@@ -35,3 +35,33 @@ def test_html_audit_insecure_form():
     html = b'<html><body><form action="http://example.com/login" method="POST"><input type="password" name="pw"></form></body></html>'
     findings = scan_html_audit(html, 'https://example.com')
     assert any(f['check_name'] == 'Insecure Form Action' and f['status'] == 'Insecure' for f in findings)
+
+
+def test_html_audit_sri_same_origin():
+    html = b'<html><head><script src="https://example.com/app.js"></script></head><body></body></html>'
+    findings = scan_html_audit(html, 'https://example.com')
+    assert not any(f['check_name'] == 'Missing SRI Integrity' for f in findings)
+
+
+def test_html_audit_sri_external_different_origin():
+    html = b'<html><head><script src="HTTP://cdn.other.com/a.js"></script></head><body></body></html>'
+    findings = scan_html_audit(html, 'https://example.com')
+    assert any(f['check_name'] == 'Missing SRI Integrity' and f['status'] == 'Missing' for f in findings)
+
+
+def test_html_audit_mixed_content_canonical_link():
+    html = b'<html><head><link rel="canonical" href="http://example.com/"></head><body></body></html>'
+    findings = scan_html_audit(html, 'https://example.com')
+    assert not any(f['check_name'] == 'Mixed Content' for f in findings)
+
+
+def test_html_audit_mixed_content_https_resources():
+    html = b'<html><head><link rel="stylesheet" href="https://example.com/style.css"><img src="https://example.com/img.png"></head><body></body></html>'
+    findings = scan_html_audit(html, 'https://example.com')
+    assert not any(f['check_name'] == 'Mixed Content' for f in findings)
+
+
+def test_html_audit_form_https_action_password():
+    html = b'<html><body><form action="https://example.com/login" method="POST"><input type="password" name="pw"></form></body></html>'
+    findings = scan_html_audit(html, 'https://example.com')
+    assert not any(f['check_name'] == 'Insecure Form Action' for f in findings)
