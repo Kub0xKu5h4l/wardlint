@@ -65,3 +65,9 @@ def test_html_audit_form_https_action_password():
     html = b'<html><body><form action="https://example.com/login" method="POST"><input type="password" name="pw"></form></body></html>'
     findings = scan_html_audit(html, 'https://example.com')
     assert not any(f['check_name'] == 'Insecure Form Action' for f in findings)
+
+
+def test_html_audit_sri_non_stylesheet_links():
+    html = b'<html><head><link rel="icon" href="https://cdn.other.com/favicon.ico"><link rel="manifest" href="https://cdn.other.com/manifest.json"><link rel="preload" href="https://cdn.other.com/font.woff2" as="font"></head><body></body></html>'
+    findings = scan_html_audit(html, 'https://example.com')
+    assert not any(f['check_name'] == 'Missing SRI Integrity' for f in findings)

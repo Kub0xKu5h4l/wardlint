@@ -24,6 +24,12 @@ def scan_html_audit(body_bytes: bytes, page_url: str) -> list[dict]:
     # 1. External scripts and styles without SRI integrity attribute (different origin)
     scripts = soup.find_all('script', src=True)
 
+    def is_stylesheet_link(x):
+        if not x:
+            return False
+        rels = [r.lower() for r in (x if isinstance(x, list) else x.split())]
+        return 'stylesheet' in rels
+
     def is_relevant_link(x):
         if not x:
             return False
@@ -31,7 +37,7 @@ def scan_html_audit(body_bytes: bytes, page_url: str) -> list[dict]:
         allowed_rels = {'stylesheet', 'preload', 'modulepreload', 'icon', 'manifest'}
         return bool(set(rels) & allowed_rels)
 
-    styles = soup.find_all('link', rel=is_relevant_link, href=True)
+    styles = soup.find_all('link', rel=is_stylesheet_link, href=True)
 
     for tag in scripts:
         src = tag.get('src', '').strip()
