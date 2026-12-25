@@ -53,3 +53,116 @@ def test_mapping_passing_info():
     assert get_references("Cookie 'session' - Secure Flag", "Present") == []
     assert get_references("Initial Response Cookies", "No Cookies") == []
     assert get_references("Redirect Chain Length", "Normal") == []
+
+
+def test_offline_coverage_all_checks(monkeypatch):
+    from wardlint.checks.cookies import scan_cookies
+    from wardlint.checks.dns_trust import scan_dns_trust
+    from wardlint.checks.header_values import scan_header_values
+    from wardlint.checks.headers import scan_headers
+    from wardlint.checks.html_audit import scan_html_audit
+    from wardlint.checks.redirects import scan_redirects
+    from wardlint.checks.tls import scan_ssl
+
+    all_findings = []
+
+    # 1. Headers (missing)
+    all_findings.extend(scan_headers({}))
+
+    # 2. Header values (weak / invalid)
+    weak_headers = {
+        'strict-transport-security': 'max-age=1000',
+        'content-security-policy': "default-src 'unsafe-inline' *",
+        'x-frame-options': 'INVALID',
+        'referrer-policy': 'unsafe-url',
+        'x-content-type-options': 'bad',
+    }
+    all_findings.extend(scan_header_values(weak_headers))
+
+    # 3. TLS (Disabled)
+    all_findings.extend(scan_ssl('http://example.com')['findings'])
+
+    class MockSock:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+
+    # SSL Expiry Expired
+    monkeypatch.setattr('wardlint.checks.tls.socket.create_connection', lambda *a, **kw: MockSock())
+    class MockSSLSockExpired:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+        def getpeercert(self):
+            return {'notAfter': 'May 17 23:59:59 2020 GMT'}
+    monkeypatch.setattr('wardlint.checks.tls.ssl.create_default_context', lambda: type('Ctx', (), {'wrap_socket': lambda self, sock, server_hostname: MockSSLSockExpired()}))
+    all_findings.extend(scan_ssl('https://example.com')['findings'])
+
+    # SSL Expiry Expiring Soon
+    class MockSSLSockExpiringSoon:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+        def getpeercert(self):
+            from datetime import datetime, timedelta, timezone
+            soon = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=10)
+            return {'notAfter': soon.strftime('%b %d %H:%M:%S %Y GMT')}
+    monkeypatch.setattr('wardlint.checks.tls.ssl.create_default_context', lambda: type('Ctx', (), {'wrap_socket': lambda self, sock, server_hostname: MockSSLSockExpiringSoon()}))
+    all_findings.extend(scan_ssl('https://example.com')['findings'])
+
+    # SSL SSLError
+    import ssl
+    def mock_ssl_error(*a, **kw):
+        raise ssl.SSLError("handshake failed")
+    monkeypatch.setattr('wardlint.checks.tls.socket.create_connection', mock_ssl_error)
+    all_findings.extend(scan_ssl('https://example.com')['findings'])
+
+    # SSL Connection Error
+    def mock_conn_error(*a, **kw):
+        raise TimeoutError("timeout")
+    monkeypatch.setattr('wardlint.checks.tls.socket.create_connection', mock_conn_error)
+    all_findings.extend(scan_ssl('https://example.com')['findings'])
+
+    # SSL Generic Error
+    def mock_gen_error(*a, **kw):
+        raise RuntimeError("error")
+    monkeypatch.setattr('wardlint.checks.tls.socket.create_connection', mock_gen_error)
+    all_findings.extend(scan_ssl('https://example.com')['findings'])
+
+    # 4. Cookies (missing Secure, HttpOnly, SameSite)
+    class MockCookie:
+        def __init__(self):
+            self.name = 'session'
+            self.secure = False
+            self.httponly = False
+            self.has_nonstandard_attr = lambda x: False
+            self._rest = {}
+    class MockResp:
+        def __init__(self):
+            self.cookies = [MockCookie()]
+    all_findings.extend(scan_cookies(MockResp()))
+
+    # 5. Redirects (Disabled, Warning)
+    all_findings.extend(scan_redirects({'target_url': 'http://example.com', 'final_url': 'http://example.com', 'redirect_count': 6}))
+
+    # 6. HTML audit
+    bad_html = b'<script src="http://external.com/s.js"></script><img src="http://insecure.com/img.png"><a href="http://ext.com" target="_blank">link</a><form action="http://insecure.com" method="POST"><input type="password" name="pw"></form>'
+    all_findings.extend(scan_html_audit(bad_html, 'https://example.com'))
+
+    # 7. DNS trust
+    monkeypatch.setattr('wardlint.checks.dns_trust.validate_url', lambda url, allow_private=False: (True, url, ''))
+    monkeypatch.setattr('wardlint.checks.dns_trust._resolve_dns', lambda domain, rdtype: [])
+    monkeypatch.setattr('wardlint.checks.dns_trust._fetch_security_txt', lambda domain, allow_private=False: ("", 'Missing'))
+    all_findings.extend(scan_dns_trust('https://example.com', allow_private=False))
+
+    passing_statuses = {'Present', 'Info', 'Valid', 'Normal', 'No Cookies', 'Enabled', 'Yes', 'Unknown'}
+    for f in all_findings:
+        status = f['status']
+        check_name = f['check_name']
+        if status not in passing_statuses:
+            refs = get_references(check_name, status)
+            assert len(refs) > 0, f"Unmapped failing finding: check_name='{check_name}', status='{status}'"
+

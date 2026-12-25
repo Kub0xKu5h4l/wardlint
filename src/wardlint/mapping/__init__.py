@@ -3,11 +3,11 @@ def get_references(check_name: str, status: str) -> list[str]:
     Map a check name and status to OWASP Top 10:2025 and CWE references.
     Passing or informational statuses return an empty list.
     """
-    if (
-        status in ('Present', 'Info', 'Valid', 'Expiring Soon', 'Normal', 'No Cookies', 'Enabled', 'Yes', 'Unknown')
-        and not (check_name == 'SSL Certificate Expiry' and status == 'Expiring Soon')
-        and status not in ('Expired', 'Expiring Soon')
-    ):
+    passing_statuses = {
+        'Present', 'Info', 'Valid', 'Normal', 'No Cookies',
+        'Enabled', 'Yes', 'Unknown',
+    }
+    if status in passing_statuses:
         return []
 
     # Cookie checks
