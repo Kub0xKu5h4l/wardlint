@@ -37,6 +37,7 @@ def test_run_scan_returns_scan_result(monkeypatch):
     assert isinstance(result, ScanResult)
     assert result.url == 'https://example.com'
     assert result.status_code == 200
+    # Expected score is 75 due to 25 points total deductions from one missing HSTS header (15 pts) and one missing secure cookie flag (10 pts).
     assert result.score == 75
 
 def test_run_scan_matches_check_sequence(monkeypatch):

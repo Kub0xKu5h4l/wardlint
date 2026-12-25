@@ -218,13 +218,13 @@ def test_database_and_routes_full(tmp_path, monkeypatch):
         res_scan_inv = client.post('/scan', data={'url': 'http://localhost'})
         assert res_scan_inv.status_code == 302
 
-        monkeypatch.setattr('wardlint.web.app.scan_info', lambda url: {
+        monkeypatch.setattr('wardlint.core.engine.scan_info', lambda url: {
             'success': True, 'target_url': url, 'final_url': url, 'status_code': 200,
             'response_time': 0.1, 'server_header': 'Test', 'content_type': 'text/html',
             'page_size_bytes': 100, 'page_size_str': '100 Bytes', 'redirect_count': 0,
             'response_obj': MockReqResponse([])
         })
-        monkeypatch.setattr('wardlint.web.app.scan_ssl', lambda url: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
+        monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
         res_scan_ok = client.post('/scan', data={'url': 'https://example.com'})
         assert res_scan_ok.status_code == 302
 

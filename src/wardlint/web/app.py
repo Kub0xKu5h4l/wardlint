@@ -7,13 +7,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 from config import SECRET_KEY
 from wardlint.storage.sqlite import get_db_connection, init_db
-from wardlint.core.target import validate_url
-from wardlint.core.fetch import scan_info
-from wardlint.checks.headers import scan_headers
-from wardlint.checks.tls import scan_ssl
-from wardlint.checks.cookies import scan_cookies
-from wardlint.checks.redirects import scan_redirects
-from wardlint.core.scoring import calculate_score
+from wardlint.core.engine import run_scan, ValidationError, FetchError
 from wardlint.reporting.pdf import generate_pdf_report
 
 app = Flask(__name__)
@@ -32,32 +26,14 @@ def index():
 def scan():
     raw_url = request.form.get('url', '').strip()
 
-    # check url format and block localhost/private ips
-    is_valid, formatted_url, error_msg = validate_url(raw_url)
-    if not is_valid:
-        flash(error_msg, 'danger')
+    try:
+        result = run_scan(raw_url)
+    except ValidationError as e:
+        flash(str(e), 'danger')
         return redirect(url_for('index'))
-
-    # grab basic site info first so we can reuse the response object
-    info_result = scan_info(formatted_url)
-    if not info_result['success']:
-        flash(info_result['error'], 'danger')
+    except FetchError as e:
+        flash(str(e), 'danger')
         return redirect(url_for('index'))
-
-    response_obj = info_result['response_obj']
-
-    # run the rest of the checks
-    header_findings = scan_headers(response_obj.headers)
-
-    ssl_result = scan_ssl(formatted_url)
-    ssl_findings = ssl_result['findings']
-
-    cookie_findings = scan_cookies(response_obj)
-    redirect_findings = scan_redirects(info_result)
-
-    # merge all findings and compute overall score
-    all_findings = header_findings + ssl_findings + cookie_findings + redirect_findings
-    score, risk_level = calculate_score(all_findings)
 
     # save scan summary into db
     conn = get_db_connection()
@@ -70,20 +46,22 @@ def scan():
             score, risk_level, report_path
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ''', (
-        formatted_url,
-        info_result['final_url'],
-        info_result['status_code'],
-        info_result['response_time'],
-        info_result['server_header'],
-        info_result['content_type'],
-        ssl_result['https_enabled'],
-        ssl_result['ssl_valid'],
-        score,
-        risk_level,
+        result.url,
+        result.final_url,
+        result.status_code,
+        result.response_time,
+        result.server_header,
+        result.content_type,
+        result.https_enabled,
+        result.ssl_valid,
+        result.score,
+        result.risk_level,
         ''
     ))
 
     scan_id = cursor.lastrowid
+
+    all_findings = [f.to_dict() for f in result.findings]
 
     for finding in all_findings:
         cursor.execute('''

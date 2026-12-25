@@ -38,10 +38,17 @@ _reports_initial_files = set(f.name for f in _real_reports_dir.glob('*')) if _re
 def no_network(monkeypatch):
     """Block real network requests in tests; url_validator DNS patches still work via gethostbyname mock."""
     import requests
-    original_get = requests.get
     def blocked_get(*args, **kwargs):
         raise RuntimeError('Network access blocked in tests')
     monkeypatch.setattr(requests, 'get', blocked_get)
+
+    def blocked_create_connection(*args, **kwargs):
+        raise RuntimeError('Network access blocked in tests')
+    monkeypatch.setattr(socket, 'create_connection', blocked_create_connection)
+
+    def blocked_socket_connect(self, *args, **kwargs):
+        raise RuntimeError('Network access blocked in tests')
+    monkeypatch.setattr(socket.socket, 'connect', blocked_socket_connect)
 
 @pytest.fixture(scope='session', autouse=True)
 def session_guard():
