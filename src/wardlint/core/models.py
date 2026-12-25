@@ -29,7 +29,7 @@ class Finding:
             description=data.get('description', ''),
             recommendation=data.get('recommendation', ''),
             id=data.get('id'),
-            evidence=data.get('evidence'),
+            evidence=data.get('evidence') or data.get('value'),
             fix=data.get('fix'),
             references=data.get('references', [])
         )

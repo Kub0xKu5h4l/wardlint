@@ -14,7 +14,7 @@ It exists to be *better than* existing scanners, not a clone. Every feature must
 
 ## Current state
 - `master` + tag `v1-original` = the original Flask app. Do not modify or rewrite them.
-- Work happens on branch `refactor/core` (and later feature branches).
+- Work happens on phase-N/name branches from main.
 - v1 layout: `app.py`, `config.py`, `scanners/` (info, header, ssl, cookie, redirect, score_calculator,
   url_validator), `reports/pdf_generator.py`, `templates/`, `static/`, SQLite tables `scans` + `findings`.
 - Python 3.12 locally; library must support Python >= 3.10.
@@ -64,7 +64,7 @@ tests/  examples/  docs/  benchmarks/
 
 ## Commands (Windows; PowerShell or Git Bash)
 ```
-python -m venv .venv ; .venv\Scripts\activate
+python -m venv venv ; venv\Scripts\activate
 pip install -e ".[dev]"        # after Phase 1 packaging
 python -m pytest
 ruff check .

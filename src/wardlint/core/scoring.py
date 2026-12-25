@@ -12,8 +12,23 @@ def calculate_score(findings):
         'SSL expired or invalid': 30,
         'Cookie Secure missing': 10,
         'Cookie HttpOnly missing': 10,
-        'Cookie SameSite missing': 5
+        'Cookie SameSite missing': 5,
+        'HSTS Configuration': 5,
+        'CSP Security Directives': 5,
+        'X-Frame-Options Value': 5,
+        'Referrer-Policy Value': 3,
+        'X-Content-Type-Options Value': 5,
+        'Missing SRI Integrity': 5,
+        'Mixed Content': 10,
+        'Unsafe Target Blank': 3,
+        'Insecure Form Action': 10,
+        'SPF Record': 5,
+        'DMARC Record': 5,
+        'CAA Record': 3,
+        'security.txt': 3,
     }
+
+    deducted_new_checks = set()
 
     for finding in findings:
         check_name = finding.get('check_name', '')
@@ -30,6 +45,11 @@ def calculate_score(findings):
                 score -= deductions['Missing X-Frame-Options']
             elif check_name == 'X-Content-Type-Options':
                 score -= deductions['Missing X-Content-Type-Options']
+
+        # new checks (Weak, Invalid, Missing, Insecure)
+        if status in ('Weak', 'Invalid', 'Missing', 'Insecure') and check_name in deductions and check_name not in deducted_new_checks:
+            score -= deductions[check_name]
+            deducted_new_checks.add(check_name)
 
         # ssl / https checks
         if category == 'SSL / HTTPS':

@@ -28,12 +28,14 @@ wardlint web --host 127.0.0.1 --port 5000
 ```
 
 ## What It Checks Today
-- **Security Headers**: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, etc.
+- **Security Headers & Values**: Presence and strength validation for CSP, HSTS (max-age, includeSubDomains), X-Frame-Options, X-Content-Type-Options (`nosniff`), and Referrer-Policy.
+- **HTML & SRI Audit**: Subresource Integrity (SRI) on external scripts/stylesheets, mixed content detection on HTTPS pages, `target=_blank` link safety (`rel="noopener"`), and insecure form action/password checks.
+- **DNS Trust & Security.txt**: SPF, DMARC, and CAA DNS record checks across domain hierarchies, plus `/.well-known/security.txt` validation.
 - **TLS/SSL Certificate**: HTTPS encryption status, issuer, expiry date, validity.
 - **Cookies**: Secure, HttpOnly, and SameSite flag analysis.
 - **Redirects**: HTTP-to-HTTPS upgrade checks and redirect chains.
-- **Scoring**: 0-100 security score and risk level classification.
-- **Reporting**: PDF report generation via web UI.
+- **Scoring & Reporting**: 0-100 security score, risk level classification, and PDF report generation via web UI.
+- *Note: Actionable fix snippets, OWASP/CWE mapping, SARIF reporting, and GitHub Action integration are out of scope (planned for future phases).*
 
 ## Safety
 - **Passive by default**: Performs GET/HEAD requests, TLS handshakes, and DNS lookups only. No exploitation, brute-forcing, or payload injection.
