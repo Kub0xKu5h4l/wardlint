@@ -13,27 +13,27 @@ def get_fix(check_name: str, status: str) -> dict[str, str] | None:
     # Cookie checks
     if "Secure Flag" in check_name or "HttpOnly Flag" in check_name or "SameSite Flag" in check_name:
         return {
-            "nginx": "# Configure cookie flags in application framework/server code",
-            "apache": "# Configure cookie flags in application framework/server code",
-            "flask": "response.set_cookie('name', value, secure=True, httponly=True, samesite='Lax')",
-            "express": "res.cookie('name', value, { secure: true, httpOnly: true, sameSite: 'lax' });"
+            "nginx": "# needs nginx 1.19.3+ and applies to proxied apps only\nproxy_cookie_flags ~ secure httponly samesite=lax;",
+            "apache": "# needs mod_headers and may duplicate flags already set\nHeader always edit Set-Cookie ^(.*)$ \"$1; Secure; HttpOnly; SameSite=Lax\"",
+            "flask": "# Configure cookie flags in application framework code\nresponse.set_cookie('name', value, secure=True, httponly=True, samesite='Lax')",
+            "express": "// Configure cookie flags in application framework code\nres.cookie('name', value, { secure: true, httpOnly: true, sameSite: 'lax' });"
         }
 
     # Header checks and Header Value checks
     if check_name in ("Content-Security-Policy", "CSP Security Directives"):
         return {
-            "nginx": "add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; # Starting policy - test before deploying\" always;",
-            "apache": "Header always set Content-Security-Policy \"default-src 'self'; script-src 'self'; # Starting policy - test before deploying\"",
-            "flask": "response.headers['Content-Security-Policy'] = \"default-src 'self'; script-src 'self'; # Starting policy - test before deploying\"",
-            "express": "res.setHeader('Content-Security-Policy', \"default-src 'self'; script-src 'self'; # Starting policy - test before deploying\");"
+            "nginx": "# Starting policy - test before deploying\nadd_header Content-Security-Policy \"default-src 'self'; script-src 'self'\" always;",
+            "apache": "# Starting policy - test before deploying\nHeader always set Content-Security-Policy \"default-src 'self'; script-src 'self'\"",
+            "flask": "# Starting policy - test before deploying\nresponse.headers['Content-Security-Policy'] = \"default-src 'self'; script-src 'self'\"",
+            "express": "// Starting policy - test before deploying\nres.setHeader('Content-Security-Policy', \"default-src 'self'; script-src 'self'\");"
         }
 
     if check_name in ("Strict-Transport-Security", "HSTS Configuration"):
         return {
-            "nginx": "add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;",
-            "apache": "Header always set Strict-Transport-Security \"max-age=31536000; includeSubDomains\"",
-            "flask": "response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'",
-            "express": "res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');"
+            "nginx": "# includeSubDomains requires HTTPS on every subdomain\nadd_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;",
+            "apache": "# includeSubDomains requires HTTPS on every subdomain\nHeader always set Strict-Transport-Security \"max-age=31536000; includeSubDomains\"",
+            "flask": "# includeSubDomains requires HTTPS on every subdomain\nresponse.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'",
+            "express": "// includeSubDomains requires HTTPS on every subdomain\nres.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');"
         }
 
     if check_name in ("X-Frame-Options", "X-Frame-Options Value"):

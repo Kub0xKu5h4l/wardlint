@@ -46,6 +46,14 @@ def test_get_fix_cookies_have_server_keys():
             assert "session" not in snippet
 
 
+def test_cookie_nginx_apache_non_comment_line():
+    fix = get_fix("Cookie 'session' - Secure Flag", "Missing")
+    for server in ("nginx", "apache"):
+        lines = fix[server].splitlines()
+        non_comment_lines = [l for l in lines if not l.strip().startswith("#")]
+        assert len(non_comment_lines) > 0
+
+
 def test_get_fix_guidance_keys():
     guidance_checks = [
         ("HTTPS Encryption", "Disabled"),
@@ -72,12 +80,18 @@ def test_get_fix_guidance_keys():
         assert len(fix["guidance"]) > 0
 
 
-def test_csp_has_testing_note():
+def test_csp_has_testing_note_and_no_hash_in_value():
     fix = get_fix("Content-Security-Policy", "Missing")
-    assert "test" in fix["nginx"].lower() or "report" in fix["nginx"].lower() or "starting" in fix["nginx"].lower()
+    for snippet in fix.values():
+        assert "starting policy" in snippet.lower() or "test before deploying" in snippet.lower()
+        # Ensure # is only at the start of a comment line, not in header value
+        for line in snippet.splitlines():
+            if "#" in line:
+                assert line.strip().startswith("#")
 
 
 def test_hsts_no_preload():
     fix = get_fix("Strict-Transport-Security", "Missing")
     for snippet in fix.values():
         assert "preload" not in snippet.lower()
+        assert "includesubdomains" in snippet.lower()
