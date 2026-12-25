@@ -18,6 +18,10 @@ def setup_test_env(tmp_path, monkeypatch):
     monkeypatch.setenv('WARDLINT_SECRET_KEY', 'test-secret-key')
 
 @pytest.fixture(autouse=True)
+def stub_scan_dns_trust(monkeypatch):
+    monkeypatch.setattr('wardlint.core.engine.scan_dns_trust', lambda url, allow_private=False: [])
+
+@pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     """Block real network requests in tests; url_validator DNS patches still work via gethostbyname mock."""
     import requests

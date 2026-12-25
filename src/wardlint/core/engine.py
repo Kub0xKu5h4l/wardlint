@@ -1,5 +1,8 @@
 from wardlint.checks.cookies import scan_cookies
+from wardlint.checks.dns_trust import scan_dns_trust
+from wardlint.checks.header_values import scan_header_values
 from wardlint.checks.headers import scan_headers
+from wardlint.checks.html_audit import scan_html_audit
 from wardlint.checks.redirects import scan_redirects
 from wardlint.checks.tls import scan_ssl
 from wardlint.core.fetch import scan_info
@@ -46,6 +49,7 @@ def run_scan(url: str, allow_private: bool = False, **_kwargs) -> ScanResult:
 
     # 3. Run checks
     header_findings_raw = scan_headers(response_obj.headers)
+    header_values_findings_raw = scan_header_values(response_obj.headers)
 
     ssl_result = scan_ssl(formatted_url)
     ssl_findings_raw = ssl_result['findings']
@@ -53,12 +57,27 @@ def run_scan(url: str, allow_private: bool = False, **_kwargs) -> ScanResult:
     cookie_findings_raw = scan_cookies(response_obj)
     redirect_findings_raw = scan_redirects(info_result)
 
+    html_body = getattr(info_result, 'body', None)
+    if not html_body and response_obj is not None:
+        html_body = getattr(response_obj, 'content', getattr(response_obj, '_content', getattr(response_obj, 'text', b'')))
+    if isinstance(html_body, str):
+        html_body = html_body.encode('utf-8', errors='ignore')
+    elif not html_body:
+        html_body = b''
+
+    html_findings_raw = scan_html_audit(html_body, info_result['final_url'])
+
+    dns_findings_raw = scan_dns_trust(formatted_url, allow_private=allow_private)
+
     # 4. Merge all findings and convert to Finding objects
     all_findings_raw = (
         header_findings_raw +
+        header_values_findings_raw +
         ssl_findings_raw +
         cookie_findings_raw +
-        redirect_findings_raw
+        redirect_findings_raw +
+        html_findings_raw +
+        dns_findings_raw
     )
 
     findings = [Finding.from_dict(f) for f in all_findings_raw]
