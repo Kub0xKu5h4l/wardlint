@@ -55,7 +55,7 @@ def main():
                 f"Findings ({len(result.findings)}):"
             ]
             for f in result.findings:
-                lines.append(f"  - [{f.severity}] {f.category} / {f.check_name}: {f.status} - {f.recommendation}")
+                lines.append(f"  - [{f.severity}] {f.category} / {f.title}: {f.status} - {f.recommendation}")
             output_text = "\n".join(lines)
 
         if args.output:

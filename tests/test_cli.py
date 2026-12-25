@@ -63,6 +63,61 @@ def test_cli_scan_fail_under(monkeypatch):
         main()
     assert excinfo.value.code == 1
 
+def test_cli_scan_fail_under_pass(monkeypatch):
+    mock_result = ScanResult(
+        url="https://example.com",
+        final_url="https://example.com",
+        status_code=200,
+        response_time=0.1,
+        server_header="Test",
+        content_type="text/html",
+        https_enabled="Yes",
+        ssl_valid="Valid",
+        score=90,
+        risk_level="Low Risk",
+        findings=[]
+    )
+    monkeypatch.setattr('wardlint.cli.run_scan', lambda url: mock_result)
+    monkeypatch.setattr(sys, 'argv', ['wardlint', 'scan', 'https://example.com', '--fail-under', '70'])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main()
+    assert excinfo.value.code == 0
+
+def test_cli_scan_text_format(monkeypatch, capsys):
+    mock_result = ScanResult(
+        url="https://example.com",
+        final_url="https://example.com",
+        status_code=200,
+        response_time=0.1,
+        server_header="Test",
+        content_type="text/html",
+        https_enabled="Yes",
+        ssl_valid="Valid",
+        score=85,
+        risk_level="Low Risk",
+        findings=[
+            Finding(
+                title="Content-Security-Policy",
+                category="Security Headers",
+                status="Missing",
+                severity="Medium",
+                description="CSP missing",
+                recommendation="Add CSP"
+            )
+        ]
+    )
+    monkeypatch.setattr('wardlint.cli.run_scan', lambda url: mock_result)
+    monkeypatch.setattr(sys, 'argv', ['wardlint', 'scan', 'https://example.com', '--format', 'text'])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main()
+    assert excinfo.value.code == 0
+
+    captured = capsys.readouterr()
+    assert "Content-Security-Policy" in captured.out
+    assert "85 / 100" in captured.out
+
 def test_cli_scan_error(monkeypatch):
     from wardlint.core.engine import ValidationError
     monkeypatch.setattr('wardlint.cli.run_scan', lambda url: (_ for _ in ()).throw(ValidationError("Invalid URL")))

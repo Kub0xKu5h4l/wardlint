@@ -1,0 +1,11 @@
+requests==2.31.0
+reportlab==4.1.0
+beautifulsoup4==4.12.3
+urllib3==2.2.3
+
+[dev]
+pytest>=7.0
+ruff>=0.1.0
+
+[web]
+Flask==3.0.2
