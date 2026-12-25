@@ -78,3 +78,21 @@ def test_rename_web_ui_and_pdf(tmp_path, monkeypatch):
     pdf_path = generate_pdf_report(scan_data, findings)
     assert os.path.basename(pdf_path) == 'wardlint_report_999.pdf'
     assert os.path.exists(pdf_path)
+
+
+def test_navbar_icon_no_arrow(tmp_path, monkeypatch):
+    db_path = str(tmp_path / 'icon_test.db')
+    monkeypatch.setenv('WARDLINT_DATABASE_PATH', db_path)
+    app = create_app({
+        'DATABASE_PATH': db_path,
+        'SECRET_KEY': 'test-key'
+    })
+    init_db(db_path)
+    app.config['TESTING'] = True
+    client = app.test_client()
+    res = client.get('/')
+    assert res.status_code == 200
+    html = res.get_data(as_text=True)
+    assert 'fa-solid =>' not in html
+    assert 'fa-solid fa-shield-halved' in html
+
