@@ -152,7 +152,7 @@ def download_report(scan_id):
     return send_file(
         scan_row['report_path'],
         as_attachment=True,
-        download_name=f"securescan_report_{scan_id}.pdf",
+        download_name=f"wardlint_report_{scan_id}.pdf",
         mimetype='application/pdf'
     )
 
@@ -161,5 +161,6 @@ def about():
     return render_template('about.html')
 
 if __name__ == '__main__':
-    print("Starting SecureScan on http://localhost:5000")
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    cfg = load_config()
+    print("Starting WardLint on http://localhost:5000")
+    app.run(host='127.0.0.1', port=5000, debug=cfg['DEBUG'])

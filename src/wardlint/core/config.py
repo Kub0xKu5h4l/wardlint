@@ -10,7 +10,7 @@ def load_config():
     secret_key = os.getenv('WARDLINT_SECRET_KEY', None)
     debug = os.getenv('WARDLINT_DEBUG', '0') == '1'
     default_timeout = int(os.getenv('WARDLINT_DEFAULT_TIMEOUT', '10'))
-    user_agent = os.getenv('WARDLINT_USER_AGENT', 'SecureScan Security Auditor/1.0 (+http://localhost:5000)')
+    user_agent = os.getenv('WARDLINT_USER_AGENT', 'WardLint Security Auditor/1.0 (+http://localhost:5000)')
 
     return {
         'SECRET_KEY': secret_key,

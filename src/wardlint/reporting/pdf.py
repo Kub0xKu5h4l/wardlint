@@ -15,7 +15,7 @@ def generate_pdf_report(scan_data, findings):
     reports_dir = cfg['REPORTS_DIR']
     os.makedirs(reports_dir, exist_ok=True)
     scan_id = scan_data['id']
-    pdf_filename = f"securescan_report_{scan_id}.pdf"
+    pdf_filename = f"wardlint_report_{scan_id}.pdf"
     pdf_path = os.path.join(reports_dir, pdf_filename)
 
     doc = SimpleDocTemplate(
@@ -82,7 +82,7 @@ def generate_pdf_report(scan_data, findings):
     story = []
 
     # TODO: maybe add a project logo at the top later
-    story.append(Paragraph("SecureScan: Web Security Audit & Report Generator", title_style))
+    story.append(Paragraph("WardLint: Web Security Audit & Report Generator", title_style))
     scan_date = scan_data.get('created_at', datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
     story.append(Paragraph(f"Defensive Security Audit Report &bull; Scan ID: #{scan_id} &bull; Date: {scan_date}", subtitle_style))
     story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#3B82F6'), spaceAfter=15))
@@ -186,7 +186,7 @@ def generate_pdf_report(scan_data, findings):
         leading=11,
         textColor=colors.HexColor('#94A3B8')
     )
-    story.append(Paragraph("<b>Disclaimer:</b> SecureScan performs non-intrusive, safe configuration checks only. No active exploitation, injection, or brute-force tests were conducted.", disclaimer_style))
+    story.append(Paragraph("<b>Disclaimer:</b> WardLint performs non-intrusive, safe configuration checks only. No active exploitation, injection, or brute-force tests were conducted.", disclaimer_style))
 
     # TODO: add page numbers in the footer if reports get too long
     doc.build(story)

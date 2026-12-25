@@ -13,7 +13,7 @@ def test_load_config_defaults(monkeypatch):
     assert cfg['DATABASE_PATH'].endswith(os.path.join('database', 'securescan.db'))
     assert cfg['REPORTS_DIR'].endswith('generated_reports')
     assert cfg['DEFAULT_TIMEOUT'] == 10
-    assert cfg['USER_AGENT'].startswith('SecureScan Security Auditor')
+    assert cfg['USER_AGENT'].startswith('WardLint Security Auditor')
 
 def test_load_config_env_overrides(monkeypatch, tmp_path):
     custom_db = str(tmp_path / 'custom.db')
