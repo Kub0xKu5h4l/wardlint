@@ -42,6 +42,15 @@ def test_scoring_present_info_deduct_nothing():
     assert score == 100
 
 
+def test_cookie_security_deducts_per_finding():
+    findings = [
+        {'category': 'Cookie Security', 'check_name': "Cookie 'session' - Secure Flag", 'status': 'Missing'},
+        {'category': 'Cookie Security', 'check_name': "Cookie 'session' - Secure Flag", 'status': 'Missing'},
+    ]
+    score, _ = calculate_score(findings)
+    assert score == 80  # 10 points each -> 20 total
+
+
 def test_engine_passes_allow_private(monkeypatch):
     passed_args = []
 
