@@ -1,23 +1,21 @@
-from wardlint.core.target import validate_url
-from wardlint.core.fetch import scan_info
-from wardlint.checks.headers import scan_headers
-from wardlint.checks.tls import scan_ssl
 from wardlint.checks.cookies import scan_cookies
+from wardlint.checks.headers import scan_headers
 from wardlint.checks.redirects import scan_redirects
-from wardlint.core.scoring import calculate_score
+from wardlint.checks.tls import scan_ssl
+from wardlint.core.fetch import scan_info
 from wardlint.core.models import Finding, ScanResult
+from wardlint.core.scoring import calculate_score
+from wardlint.core.target import validate_url
+
 
 class ScanError(Exception):
     """Base class for scan errors."""
-    pass
 
 class ValidationError(ScanError):
     """Raised when URL validation fails."""
-    pass
 
 class FetchError(ScanError):
     """Raised when initial fetch fails."""
-    pass
 
 def run_scan(url: str) -> ScanResult:
     """

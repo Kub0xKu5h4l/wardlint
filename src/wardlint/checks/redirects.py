@@ -1,5 +1,6 @@
 from urllib.parse import urlparse
 
+
 # checks if http upgrades to https and if there are too many redirects
 def scan_redirects(info_res):
     findings = []

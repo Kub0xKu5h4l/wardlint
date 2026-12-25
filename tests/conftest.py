@@ -1,13 +1,13 @@
-import os
-import pytest
 import socket
 from pathlib import Path
+
+import pytest
 
 _repo_root = Path(__file__).resolve().parents[1]
 _real_db_path = _repo_root / 'database' / 'securescan.db'
 _real_reports_dir = _repo_root / 'generated_reports'
 _db_initial_state = (_real_db_path.exists(), _real_db_path.stat().st_size, _real_db_path.stat().st_mtime_ns) if _real_db_path.exists() else (False, None, None)
-_reports_initial_files = set(f.name for f in _real_reports_dir.glob('*')) if _real_reports_dir.exists() else set()
+_reports_initial_files = {f.name for f in _real_reports_dir.glob('*')} if _real_reports_dir.exists() else set()
 
 @pytest.fixture(autouse=True)
 def setup_test_env(tmp_path, monkeypatch):
@@ -37,6 +37,6 @@ def no_network(monkeypatch):
 def session_guard():
     yield
     _db_final_state = (_real_db_path.exists(), _real_db_path.stat().st_size, _real_db_path.stat().st_mtime_ns) if _real_db_path.exists() else (False, None, None)
-    _reports_final_files = set(f.name for f in _real_reports_dir.glob('*')) if _real_reports_dir.exists() else set()
+    _reports_final_files = {f.name for f in _real_reports_dir.glob('*')} if _real_reports_dir.exists() else set()
     assert _db_initial_state == _db_final_state, f'Real database was modified: {_db_initial_state} != {_db_final_state}'
     assert _reports_initial_files == _reports_final_files, 'Real generated_reports was modified'

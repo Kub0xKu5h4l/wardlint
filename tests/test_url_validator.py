@@ -1,5 +1,5 @@
-import pytest
 from wardlint.core.target import validate_url
+
 
 def test_validate_url_public(monkeypatch):
     monkeypatch.setattr('socket.gethostbyname', lambda host: '93.184.216.34')
@@ -9,6 +9,6 @@ def test_validate_url_public(monkeypatch):
     assert err == ''
 
 def test_validate_url_loopback(monkeypatch):
-    valid, url, err = validate_url('http://localhost')
+    valid, _url, err = validate_url('http://localhost')
     assert valid is False
     assert 'localhost' in err

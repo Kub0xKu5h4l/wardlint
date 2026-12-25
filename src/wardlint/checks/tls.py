@@ -1,8 +1,10 @@
-import ssl
 import socket
+import ssl
 from datetime import datetime
 from urllib.parse import urlparse
+
 from wardlint.core.config import load_config
+
 
 # check https and ssl cert status for a url
 def scan_ssl(url: str):
@@ -38,7 +40,7 @@ def scan_ssl(url: str):
     # TODO: check TLS version (1.2/1.3) and cipher suite later
     context = ssl.create_default_context()
     try:
-        with socket.create_connection((hostname, port), timeout=timeout) as sock:
+        with socket.create_connection((hostname, port), timeout=timeout) as sock:  # noqa: SIM117
             with context.wrap_socket(sock, server_hostname=hostname) as ssock:
                 cert = ssock.getpeercert()
 
@@ -53,7 +55,7 @@ def scan_ssl(url: str):
                     result['expiry_date'] = expiry_date.strftime('%Y-%m-%d')
 
                     # TODO: switch utcnow() to timezone-aware datetime later
-                    days_remaining = (expiry_date - datetime.utcnow()).days
+                    days_remaining = (expiry_date - datetime.utcnow()).days  # noqa: DTZ003
                     result['days_remaining'] = str(days_remaining)
 
                     if days_remaining <= 0:
@@ -95,27 +97,27 @@ def scan_ssl(url: str):
             'check_name': 'SSL Certificate Verification',
             'status': 'Invalid / Error',
             'severity': 'High',
-            'description': f"SSL handshake or certificate validation failed: {str(e)}",
+            'description': f"SSL handshake or certificate validation failed: {e!s}",
             'recommendation': 'Install a valid, trusted SSL/TLS certificate issued by a recognized Certificate Authority.'
         })
-    except (socket.error, socket.timeout) as e:
+    except (TimeoutError, OSError) as e:
         result['ssl_valid'] = 'Connection Error'
         result['findings'].append({
             'category': 'SSL / HTTPS',
             'check_name': 'SSL Connection',
             'status': 'Failed',
             'severity': 'High',
-            'description': f"Failed to connect to SSL port 443 on {hostname}: {str(e)}",
+            'description': f"Failed to connect to SSL port 443 on {hostname}: {e!s}",
             'recommendation': 'Ensure SSL service is running and port 443 is open.'
         })
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         result['ssl_valid'] = 'Error'
         result['findings'].append({
             'category': 'SSL / HTTPS',
             'check_name': 'SSL Check',
             'status': 'Error',
             'severity': 'Medium',
-            'description': f"SSL evaluation error: {str(e)}",
+            'description': f"SSL evaluation error: {e!s}",
             'recommendation': 'Verify web server TLS configuration.'
         })
 

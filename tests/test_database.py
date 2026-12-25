@@ -1,5 +1,5 @@
-import sqlite3
-from wardlint.storage.sqlite import init_db, get_db_connection
+from wardlint.storage.sqlite import get_db_connection, init_db
+
 
 def test_init_db(tmp_path, monkeypatch):
     db_path = tmp_path / 'test.db'

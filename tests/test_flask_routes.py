@@ -1,6 +1,8 @@
 import pytest
+
 from wardlint.storage.sqlite import init_db
 from wardlint.web.app import app
+
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):

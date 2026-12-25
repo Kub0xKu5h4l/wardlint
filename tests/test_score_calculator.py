@@ -1,5 +1,5 @@
-import pytest
 from wardlint.core.scoring import calculate_score
+
 
 def test_calculate_score_perfect():
     score, risk = calculate_score([])

@@ -1,5 +1,6 @@
-from dataclasses import dataclass, field, asdict
-from typing import List, Optional, Any, Dict
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
 
 @dataclass
 class Finding:
@@ -9,13 +10,13 @@ class Finding:
     status: str
     description: str
     recommendation: str
-    id: Optional[int] = None
-    evidence: Optional[str] = None
-    fix: Optional[str] = None
-    references: List[str] = field(default_factory=list)
+    id: int | None = None
+    evidence: str | None = None
+    fix: str | None = None
+    references: list[str] = field(default_factory=list)
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'Finding':
+    def from_dict(cls, data: dict[str, Any]) -> 'Finding':
         """Create a Finding from a dictionary, handling legacy keys."""
         # v1 used 'check_name' instead of 'title'
         title = data.get('title') or data.get('check_name', 'Unknown Check')
@@ -33,7 +34,7 @@ class Finding:
             references=data.get('references', [])
         )
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert Finding to a dictionary, including legacy 'check_name' for compatibility."""
         res = asdict(self)
         res['check_name'] = self.title
@@ -51,9 +52,9 @@ class ScanResult:
     ssl_valid: str
     score: int
     risk_level: str
-    findings: List[Finding] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert ScanResult to a dictionary."""
         res = asdict(self)
         res['findings'] = [f.to_dict() for f in self.findings]

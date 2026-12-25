@@ -1,11 +1,14 @@
-import os
 import logging
+import os
 import secrets
-from flask import Flask, render_template, request, redirect, url_for, flash, send_file
+
+from flask import Flask, flash, redirect, render_template, request, send_file, url_for
+
 from wardlint.core.config import load_config
-from wardlint.storage.sqlite import get_db_connection, init_db
-from wardlint.core.engine import run_scan, ValidationError, FetchError
+from wardlint.core.engine import FetchError, ValidationError, run_scan
 from wardlint.reporting.pdf import generate_pdf_report
+from wardlint.storage.sqlite import get_db_connection, init_db
+
 
 def create_app(test_config=None):
     app = Flask(__name__, template_folder='templates', static_folder='static')
@@ -14,7 +17,7 @@ def create_app(test_config=None):
     secret_key = (test_config or {}).get('SECRET_KEY') or cfg['SECRET_KEY']
     if not secret_key:
         secret_key = secrets.token_hex(32)
-        logging.warning("WARDLINT_SECRET_KEY not set. Generated a random per-process secret key.")
+        logging.warning("WARDLINT_SECRET_KEY not set. Generated a random per-process secret key.")  # noqa: LOG015
     app.secret_key = secret_key
 
     debug_val = (test_config or {}).get('DEBUG') if (test_config and 'DEBUG' in test_config) else cfg['DEBUG']
@@ -107,8 +110,8 @@ def scan():
         pdf_path = generate_pdf_report(scan_dict, all_findings)
         cursor.execute('UPDATE scans SET report_path = ? WHERE id = ?', (pdf_path, scan_id))
         conn.commit()
-    except Exception as e:
-        flash(f"Scan complete, but PDF generation encountered an error: {str(e)}", "warning")
+    except Exception as e:  # noqa: BLE001
+        flash(f"Scan complete, but PDF generation encountered an error: {e!s}", "warning")
 
     conn.close()
 

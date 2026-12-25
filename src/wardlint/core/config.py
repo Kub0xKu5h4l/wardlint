@@ -1,5 +1,6 @@
 import os
 
+
 def load_config():
     this_file = os.path.abspath(__file__)  # src/wardlint/core/config.py
     proj_root = os.path.abspath(os.path.join(os.path.dirname(this_file), '..', '..', '..'))  # project root (3 levels up)

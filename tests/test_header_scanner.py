@@ -1,5 +1,6 @@
 from wardlint.checks.headers import scan_headers
 
+
 def test_scan_headers_all_present():
     headers = {
         'Content-Security-Policy': "default-src 'self'",

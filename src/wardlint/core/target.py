@@ -1,5 +1,5 @@
-import re
 import ipaddress
+import re
 import socket
 from urllib.parse import urlparse
 

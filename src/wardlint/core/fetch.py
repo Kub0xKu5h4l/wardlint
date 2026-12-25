@@ -1,8 +1,11 @@
 import time
 import warnings
+
 import requests
 from urllib3.exceptions import InsecureRequestWarning
+
 from wardlint.core.config import load_config
+
 
 # grabs basic HTTP info and response metadata for the target url
 def scan_info(url: str):
@@ -62,7 +65,7 @@ def scan_info(url: str):
             'success': False,
             'error': f"Connection timed out after {timeout} seconds while reaching {url}."
         }
-    except requests.exceptions.ConnectionError as e:
+    except requests.exceptions.ConnectionError:
         return {
             'success': False,
             'error': f"Failed to establish connection to {url}. Website may be offline or unreachable."
@@ -70,5 +73,5 @@ def scan_info(url: str):
     except requests.exceptions.RequestException as e:
         return {
             'success': False,
-            'error': f"HTTP Request error occurred: {str(e)}"
+            'error': f"HTTP Request error occurred: {e!s}"
         }

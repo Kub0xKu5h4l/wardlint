@@ -1,13 +1,15 @@
+
 import pytest
-import sqlite3
-from wardlint.core.scoring import calculate_score
-from wardlint.checks.headers import scan_headers
+
 from wardlint.checks.cookies import scan_cookies
+from wardlint.checks.headers import scan_headers
 from wardlint.checks.redirects import scan_redirects
+from wardlint.core.scoring import calculate_score
 from wardlint.core.target import validate_url
 from wardlint.reporting.pdf import generate_pdf_report
-from wardlint.storage.sqlite import init_db, get_db_connection
+from wardlint.storage.sqlite import get_db_connection, init_db
 from wardlint.web.app import app
+
 
 def test_score_all_deductions_individually():
     deductions_map = {

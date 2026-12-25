@@ -1,6 +1,8 @@
-import sqlite3
 import os
+import sqlite3
+
 from wardlint.core.config import load_config
+
 
 def get_db_connection(db_path=None):
     if db_path is None:

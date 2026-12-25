@@ -1,8 +1,9 @@
 import os
-import pytest
+
 from wardlint.core.config import load_config
-from wardlint.web.app import create_app
 from wardlint.storage.sqlite import get_db_connection
+from wardlint.web.app import create_app
+
 
 def test_load_config_defaults(monkeypatch):
     for key in list(os.environ.keys()):

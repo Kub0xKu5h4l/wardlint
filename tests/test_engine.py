@@ -1,6 +1,8 @@
 import pytest
-from wardlint.core.engine import run_scan, ValidationError, FetchError
-from wardlint.core.models import Finding, ScanResult
+
+from wardlint.core.engine import FetchError, ValidationError, run_scan
+from wardlint.core.models import ScanResult
+
 
 class FakeResponseObj:
     def __init__(self, headers=None):

@@ -37,7 +37,7 @@ def scan_cookies(requests_response):
             })
 
         # requests stores HttpOnly inside _rest in some versions
-        is_httponly = getattr(cookie, 'has_nonstandard_attr', lambda x: False)('HttpOnly') or getattr(cookie, 'httponly', False) or ('httponly' in [k.lower() for k in getattr(cookie, '_rest', {}).keys()])
+        is_httponly = getattr(cookie, 'has_nonstandard_attr', lambda x: False)('HttpOnly') or getattr(cookie, 'httponly', False) or ('httponly' in [k.lower() for k in getattr(cookie, '_rest', {})])
         if not is_httponly:
             findings.append({
                 'category': 'Cookie Security',
