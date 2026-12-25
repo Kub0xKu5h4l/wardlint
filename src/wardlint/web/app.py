@@ -9,9 +9,10 @@ from wardlint.core.engine import FetchError, ValidationError, run_scan
 from wardlint.reporting.pdf import generate_pdf_report
 from wardlint.storage.sqlite import get_db_connection, init_db
 
+app = Flask(__name__, template_folder='templates', static_folder='static')
+
 
 def create_app(test_config=None):
-    app = Flask(__name__, template_folder='templates', static_folder='static')
     cfg = load_config()
 
     secret_key = (test_config or {}).get('SECRET_KEY') or cfg['SECRET_KEY']
@@ -34,8 +35,6 @@ def create_app(test_config=None):
     app.config['REPORTS_DIR'] = reports_dir
 
     return app
-
-app = create_app()
 
 @app.route('/')
 def index():
