@@ -11,3 +11,4 @@
 - Header Scanner: Only checks header presence/absence, does not validate header value strength (e.g. HSTS max-age, weak CSP).
 - Module-level `app = create_app()` shim and routes ignoring factory config (causes module-level import side effect printing secret-key warning on CLI runs).
 - Requests/chardet dependency version warning in pytest output.
+- Legacy SecureScan names in UI templates, PDF filenames and the User-Agent string (rename in a later phase; DB file rename needs a migration).
