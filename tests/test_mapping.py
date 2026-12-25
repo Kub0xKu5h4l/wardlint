@@ -97,8 +97,9 @@ def test_offline_coverage_all_checks(monkeypatch):
             pass
         def getpeercert(self):
             return {'notAfter': 'May 17 23:59:59 2020 GMT'}
-    monkeypatch.setattr('wardlint.checks.tls.ssl.create_default_context', lambda: type('Ctx', (), {'wrap_socket': lambda self, sock, server_hostname: MockSSLSockExpired()}))
-    all_findings.extend(scan_ssl('https://example.com')['findings'])
+    monkeypatch.setattr('wardlint.checks.tls.ssl.create_default_context', lambda: type('Ctx', (), {'wrap_socket': lambda *args, **kwargs: MockSSLSockExpired()}))
+    expired_res = scan_ssl('https://example.com')
+    all_findings.extend(expired_res['findings'])
 
     # SSL Expiry Expiring Soon
     class MockSSLSockExpiringSoon:
@@ -110,7 +111,7 @@ def test_offline_coverage_all_checks(monkeypatch):
             from datetime import datetime, timedelta, timezone
             soon = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=10)
             return {'notAfter': soon.strftime('%b %d %H:%M:%S %Y GMT')}
-    monkeypatch.setattr('wardlint.checks.tls.ssl.create_default_context', lambda: type('Ctx', (), {'wrap_socket': lambda self, sock, server_hostname: MockSSLSockExpiringSoon()}))
+    monkeypatch.setattr('wardlint.checks.tls.ssl.create_default_context', lambda: type('Ctx', (), {'wrap_socket': lambda *args, **kwargs: MockSSLSockExpiringSoon()}))
     all_findings.extend(scan_ssl('https://example.com')['findings'])
 
     # SSL SSLError
@@ -159,10 +160,45 @@ def test_offline_coverage_all_checks(monkeypatch):
     all_findings.extend(scan_dns_trust('https://example.com', allow_private=False))
 
     passing_statuses = {'Present', 'Info', 'Valid', 'Normal', 'No Cookies', 'Enabled', 'Yes', 'Unknown'}
+    failing_check_names = set()
     for f in all_findings:
         status = f['status']
         check_name = f['check_name']
         if status not in passing_statuses:
             refs = get_references(check_name, status)
             assert len(refs) > 0, f"Unmapped failing finding: check_name='{check_name}', status='{status}'"
+            failing_check_names.add(check_name)
+
+    expected_failing_check_names = {
+        "Content-Security-Policy",
+        "Strict-Transport-Security",
+        "X-Frame-Options",
+        "X-Content-Type-Options",
+        "Referrer-Policy",
+        "Permissions-Policy",
+        "HSTS Configuration",
+        "CSP Security Directives",
+        "X-Frame-Options Value",
+        "Referrer-Policy Value",
+        "X-Content-Type-Options Value",
+        "HTTPS Encryption",
+        "SSL Certificate Expiry",
+        "SSL Certificate Verification",
+        "SSL Connection",
+        "SSL Check",
+        "Cookie 'session' - Secure Flag",
+        "Cookie 'session' - HttpOnly Flag",
+        "Cookie 'session' - SameSite Flag",
+        "HTTP to HTTPS Upgrade",
+        "Excessive Redirects",
+        "Missing SRI Integrity",
+        "Mixed Content",
+        "Unsafe Target Blank",
+        "Insecure Form Action",
+        "SPF Record",
+        "DMARC Record",
+        "CAA Record",
+        "security.txt",
+    }
+    assert expected_failing_check_names.issubset(failing_check_names), f"Missing coverage for: {expected_failing_check_names - failing_check_names}"
 
