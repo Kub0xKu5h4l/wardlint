@@ -111,3 +111,41 @@ def test_cli_json_and_text_include_references_and_fixes(monkeypatch, capsys):
     assert "Fix:" in captured.out
     assert "OWASP A02:2025" in captured.out
     assert "nginx:" in captured.out
+
+
+def test_cli_text_fix_snippet_formatting(monkeypatch, capsys):
+    mock_result = ScanResult(
+        url="https://example.com",
+        final_url="https://example.com",
+        status_code=200,
+        response_time=0.1,
+        server_header="Test",
+        content_type="text/html",
+        https_enabled="Yes",
+        ssl_valid="Valid",
+        score=80,
+        risk_level="Low Risk",
+        findings=[
+            Finding(
+                title="Content-Security-Policy",
+                category="Security Headers",
+                status="Missing",
+                severity="Medium",
+                description="CSP missing",
+                recommendation="Add CSP",
+                references=[],
+                fix={"nginx": "# comment\nadd_header CSP \"value\" always;"}
+            )
+        ]
+    )
+    monkeypatch.setattr('wardlint.cli.run_scan', lambda url, **kw: mock_result)
+    monkeypatch.setattr(sys, 'argv', ['wardlint', 'scan', 'https://example.com', '--format', 'text'])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main()
+    assert excinfo.value.code == 0
+    captured = capsys.readouterr()
+    output = captured.out
+    assert "      nginx:" in output
+    assert "        # comment" in output
+    assert "        add_header CSP \"value\" always;" in output

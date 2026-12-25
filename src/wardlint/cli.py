@@ -69,8 +69,9 @@ def main():
                 if f.fix:
                     lines.append("    Fix:")
                     for server, snippet in f.fix.items():
+                        lines.append(f"      {server}:")
                         for line in snippet.splitlines():
-                            lines.append(f"      {server}: {line}")
+                            lines.append(f"        {line}")
             output_text = "\n".join(lines)
 
         if args.output:
