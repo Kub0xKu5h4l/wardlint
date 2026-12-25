@@ -1,11 +1,9 @@
 import ipaddress
 import urllib.parse
-import warnings
 
 import dns.exception
 import dns.resolver
 import requests
-from urllib3.exceptions import InsecureRequestWarning
 
 from wardlint.core.target import validate_url
 
@@ -14,82 +12,87 @@ def _resolve_dns(domain: str, rdtype: str) -> list[str]:
     resolver = dns.resolver.Resolver()
     resolver.timeout = 3.0
     resolver.lifetime = 3.0
-    answers = resolver.resolve(domain, rdtype)
-    results = []
-    for rdata in answers:
-        if rdtype == 'TXT':
-            txt_str = "".join([t.decode('utf-8', errors='ignore') if isinstance(t, bytes) else str(t) for t in rdata.strings])
-            results.append(txt_str)
-        else:
-            results.append(str(rdata))
-    return results
+    try:
+        answers = resolver.resolve(domain, rdtype)
+        results = []
+        for rdata in answers:
+            if rdtype == 'TXT':
+                txt_str = "".join([t.decode('utf-8', errors='ignore') if isinstance(t, bytes) else str(t) for t in rdata.strings])
+                results.append(txt_str)
+            else:
+                results.append(str(rdata))
+        return results
+    except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN):
+        return []
 
 
 def _fetch_security_txt(domain: str, allow_private: bool = False) -> tuple[str, str]:
-    paths = ['/.well-known/security.txt', '/security.txt']
-    headers = {'User-Agent': 'WardLint-SecurityScanner/1.0'}
+    path = '/.well-known/security.txt'
+    url = f"https://{domain}{path}"
+    current_url = url
+    redirect_count = 0
+    max_redirects = 5
     max_size = 64 * 1024  # 64KB cap
 
-    for path in paths:
-        url = f"https://{domain}{path}"
-        current_url = url
-        redirect_count = 0
-        max_redirects = 5
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter('ignore', InsecureRequestWarning)
-                while True:
-                    is_valid, validated_url, _err_msg = validate_url(current_url, allow_private=allow_private)
-                    if not is_valid:
-                        break
+    try:
+        while True:
+            is_valid, validated_url, _err_msg = validate_url(current_url, allow_private=allow_private)
+            if not is_valid:
+                return "", 'Info'
 
-                    resp = requests.get(
-                        validated_url,
-                        headers=headers,
-                        timeout=5.0,
-                        allow_redirects=False,
-                        verify=False,
-                        stream=True
-                    )
+            resp = requests.get(
+                validated_url,
+                headers={'User-Agent': 'WardLint-SecurityScanner/1.0'},
+                timeout=5.0,
+                allow_redirects=False,
+                stream=True
+            )
 
-                    if resp.is_redirect or resp.status_code in (301, 302, 303, 307, 308):
-                        location = resp.headers.get('Location')
-                        if not location:
-                            resp.close()
-                            break
-                        redirect_count += 1
-                        if redirect_count > max_redirects:
-                            resp.close()
-                            break
-                        next_url = urllib.parse.urljoin(current_url, location)
-                        current_url = next_url
+            if resp.is_redirect or resp.status_code in (301, 302, 303, 307, 308):
+                location = resp.headers.get('Location')
+                if not location:
+                    resp.close()
+                    return "", 'Info'
+                redirect_count += 1
+                if redirect_count > max_redirects:
+                    resp.close()
+                    return "", 'Info'
+                next_url = urllib.parse.urljoin(current_url, location)
+                if not next_url.lower().startswith('https://'):
+                    resp.close()
+                    return "", 'Info'
+                current_url = next_url
+                resp.close()
+            else:
+                status = resp.status_code
+                if status in (404, 410):
+                    resp.close()
+                    return "", 'Missing'
+                elif status == 200:
+                    content_type = resp.headers.get('Content-Type', '').lower()
+                    if 'text/html' in content_type:
                         resp.close()
+                        return "", 'Missing'
+
+                    body_chunks = []
+                    total_size = 0
+                    for chunk in resp.iter_content(chunk_size=8192):
+                        total_size += len(chunk)
+                        if total_size > max_size:
+                            break
+                        body_chunks.append(chunk)
+                    resp.close()
+                    body = b"".join(body_chunks).decode('utf-8', errors='ignore')
+
+                    if 'contact:' in body.lower():
+                        return body, 'Present'
                     else:
-                        if resp.status_code == 200:
-                            content_type = resp.headers.get('Content-Type', '').lower()
-                            if 'text/html' in content_type:
-                                resp.close()
-                                break
-
-                            body_chunks = []
-                            total_size = 0
-                            for chunk in resp.iter_content(chunk_size=8192):
-                                total_size += len(chunk)
-                                if total_size > max_size:
-                                    break
-                                body_chunks.append(chunk)
-                            resp.close()
-                            body = b"".join(body_chunks).decode('utf-8', errors='ignore')
-
-                            if 'contact:' in body.lower():
-                                return body, 'Present'
-                        else:
-                            resp.close()
-                        break
-        except Exception:  # noqa: BLE001, S112
-            continue
-
-    return "", 'Missing'
+                        return body, 'Missing'
+                else:
+                    resp.close()
+                    return "", 'Info'
+    except Exception:  # noqa: BLE001
+        return "", 'Info'
 
 
 def _is_ip_or_local(hostname: str) -> bool:
@@ -161,19 +164,18 @@ def scan_dns_trust(target_url: str, allow_private: bool = False) -> list[dict]:
     # 2. DMARC Record (check host and parents, never bare TLD)
     try:
         dmarc_found = False
-        success_count = 0
+        has_error = False
         for parent in domain_parents:
             try:
                 txt_records = _resolve_dns(f"_dmarc.{parent}", 'TXT')
-                success_count += 1
                 if any('v=dmarc1' in rec.lower() for rec in txt_records):
                     dmarc_found = True
                     break
-            except Exception:  # noqa: BLE001, S112
-                continue
+            except Exception:  # noqa: BLE001
+                has_error = True
         if dmarc_found:
             dmarc_status = 'Present'
-        elif success_count == 0:
+        elif has_error:
             dmarc_status = 'Info'
         else:
             dmarc_status = 'Missing'
@@ -193,19 +195,18 @@ def scan_dns_trust(target_url: str, allow_private: bool = False) -> list[dict]:
     # 3. CAA Record (check host and parents)
     try:
         caa_found = False
-        success_count = 0
+        has_error = False
         for parent in domain_parents:
             try:
                 caa_records = _resolve_dns(parent, 'CAA')
-                success_count += 1
                 if caa_records:
                     caa_found = True
                     break
-            except Exception:  # noqa: BLE001, S112
-                continue
+            except Exception:  # noqa: BLE001
+                has_error = True
         if caa_found:
             caa_status = 'Present'
-        elif success_count == 0:
+        elif has_error:
             caa_status = 'Info'
         else:
             caa_status = 'Missing'
