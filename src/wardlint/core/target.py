@@ -99,11 +99,12 @@ def validate_url(url_input: str, allow_private: bool = False, **_kwargs):
         except socket.gaierror:
             return False, "", f"Unable to resolve domain name '{hostname}'. Please check the URL."
 
-        domain_regex = re.compile(
-            r'^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$'
-        )
-        if not domain_regex.match(norm_hostname):
-            return False, "", f"Invalid domain name format: '{hostname}'"
+        if not allow_private:
+            domain_regex = re.compile(
+                r'^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$'
+            )
+            if not domain_regex.match(norm_hostname):
+                return False, "", f"Invalid domain name format: '{hostname}'"
 
     return True, formatted_url, ""
 

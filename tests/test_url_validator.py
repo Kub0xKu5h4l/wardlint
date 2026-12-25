@@ -45,3 +45,16 @@ def test_validate_url_multi_address_dns_private(monkeypatch):
     assert valid is False
     assert 'private' in err.lower() or 'prohibited' in err.lower()
 
+def test_validate_url_allow_private_mode(monkeypatch):
+    monkeypatch.setattr('socket.getaddrinfo', lambda host, port, family=0, type=0, proto=0, flags=0: [(2, 1, 6, '', ('127.0.0.1', 80))])
+
+    targets = ['http://localhost', 'http://127.0.0.1:5000', 'http://[::1]:8000', 'http://myservice']
+    for t in targets:
+        valid, _, _ = validate_url(t, allow_private=True)
+        assert valid is True, f"Expected {t} to be accepted with allow_private=True"
+
+    for t in targets:
+        valid, _, _ = validate_url(t, allow_private=False)
+        assert valid is False, f"Expected {t} to be rejected with allow_private=False"
+
+
