@@ -6,6 +6,7 @@ import requests
 from urllib3.exceptions import InsecureRequestWarning
 
 from wardlint.core.config import load_config
+from wardlint.core.models import ScanSnapshot
 from wardlint.core.target import validate_url
 
 
@@ -82,20 +83,24 @@ def scan_info(url: str, allow_private: bool = False, **_kwargs):
         else:
             size_str = f"{round(page_size / (1024 * 1024), 2)} MB"
 
-        return {
-            'success': True,
-            'target_url': url,
-            'final_url': final_url,
-            'status_code': response.status_code,
-            'response_time': elapsed_time,
-            'server_header': server_header,
-            'content_type': content_type,
-            'page_size_bytes': page_size,
-            'page_size_str': size_str,
-            'redirect_count': len(history),
-            'response_obj': response,
-            'error': None
-        }
+        return ScanSnapshot(
+            success=True,
+            target_url=url,
+            final_url=final_url,
+            status_code=response.status_code,
+            response_time=elapsed_time,
+            server_header=server_header,
+            content_type=content_type,
+            page_size_bytes=page_size,
+            page_size_str=size_str,
+            redirect_count=len(history),
+            headers=dict(response.headers),
+            cookies=dict(response.cookies),
+            body=response.content,
+            hops=[h.url for h in history],
+            error=None,
+            response_obj=response
+        )
     except requests.exceptions.Timeout:
         return {
             'success': False,
