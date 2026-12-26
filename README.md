@@ -1,28 +1,68 @@
 # WardLint - Pre-Launch Security Auditor
 
-WardLint is a **passive web security auditor** designed as a pre-launch security gate. It provides one command, plain-English findings, and a re-scan that proves fixes worked.
+[![GitHub Repository](https://img.shields.io/badge/GitHub-Kub0xKu5h4l%2Fwardlint-blue)](https://github.com/Kub0xKu5h4l/wardlint)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+WardLint is a **passive web security auditor** designed as a pre-launch security gate. It provides one command, plain-English findings, copy-paste fixes, and a re-scan that proves fixes worked.
 
 ## What It Does
 
-- **One Command Audit**: Run `wardlint scan <url>` to analyze any web application
-- **Actionable Fixes**: Get concrete Nginx/Apache/Flask/Express code snippets to fix issues
-- **Multi-Vector Analysis**: Checks HTTP headers, TLS certificates, cookies, DNS, and HTML content
-- **Pre-Launch Focus**: Designed as a security gate before deployment, not just for public sites
-- **Plain-English Results**: Understand findings without technical jargon
+- **One Command Audit**: Run `wardlint scan <url>` to analyze any web application.
+- **Actionable Fixes**: Get concrete Nginx, Apache, Flask, and Express code snippets to resolve security misconfigurations.
+- **Multi-Vector Analysis**: Inspects HTTP headers, TLS/SSL certificates, cookies, DNS trust records, and HTML/SRI content.
+- **Pre-Launch Focus**: Built for localhost, staging, and CI environments, not just public websites.
 
 ## Installation
 
-### CLI Scanning
 ```bash
-wardlint scan http://example.com --format json
-wardlint scan https://example.com --format sarif
-wardlint scan http://example.com --allow-private  # For private/internal sites
+pip install wardlint
+# Or with web UI support:
+pip install "wardlint[web]"
 ```
+
+To install from GitHub:
+```bash
+pip install git+https://github.com/Kub0xKu5h4l/wardlint.git
+```
+
+## Usage
+
+### CLI Scanner
+```bash
+wardlint scan https://example.com --format json
+wardlint scan https://example.com --format sarif --output results.sarif --fail-under 80
+wardlint scan http://127.0.0.1:5000 --allow-private  # For private/internal/staging sites
+```
+
+- Formats: `text`, `json`, `sarif` (SARIF 2.1.0 output for CI/CD and GitHub code scanning).
+- Exit codes:
+  - `0`: Scan completed and score met `--fail-under` threshold.
+  - `1`: Scan completed but score was below `--fail-under`.
+  - `2`: Invalid target URL or scan error.
 
 ### Web UI
 ```bash
-pip install wardlint[web]
+pip install "wardlint[web]"
 wardlint web --host 127.0.0.1 --port 5000
+```
+- Results pages feature download buttons for PDF reports, JSON exports, and SARIF 2.1.0 reports.
+
+### GitHub Action
+Integrate WardLint into your CI/CD pipeline using the official GitHub Action:
+```yaml
+- name: Run WardLint Security Scan
+  uses: Kub0xKu5h4l/wardlint@main
+  with:
+    target: 'http://127.0.0.1:5001'
+    output-format: 'sarif'
+    output-file: 'wardlint-results.sarif'
+    allow-private: 'true'
+```
+
+### Docker
+```bash
+docker build -t wardlint .
+docker run --rm wardlint scan https://example.com
 ```
 
 ## What It Checks Today
@@ -32,29 +72,25 @@ wardlint web --host 127.0.0.1 --port 5000
 - **TLS/SSL Certificate**: HTTPS encryption status, issuer, expiry date, validity.
 - **Cookies**: Secure, HttpOnly, and SameSite flag analysis.
 - **Redirects**: HTTP-to-HTTPS upgrade checks and redirect chains.
-- **Scoring & Reporting**: 0-100 security score, risk level classification, and PDF report generation via web UI (with multi-page remediation guidance sections).
-- **Remediation & Mapping**: OWASP Top 10:2025 and CWE mapping for findings, plus actionable fix snippets (Nginx, Apache, Flask, Express) and guidance (TLS, HTML, DNS), displayed across CLI, Web UI results pages, and PDF reports.
-- **CLI & Output**: CLI text output displays references and indented fix snippets for failing findings only. JSON and SARIF (2.1.0) output formats supported. Scoring rules can be customized programmatically via `calculate_score(findings, deductions=...)`.
+- **Scoring & Reporting**: 0-100 security score, risk level classification, and PDF report generation via web UI.
+- **Remediation & Mapping**: OWASP Top 10 and CWE mapping for findings, plus actionable fix snippets (Nginx, Apache, Flask, Express).
 
-## Safety
+## Safety & Design
 - **Passive by default**: Performs GET/HEAD requests, TLS handshakes, and DNS lookups only. No exploitation, brute-forcing, or payload injection.
-- Public mode blocks private, loopback, and link-local IP addresses.
+- **Strict SSRF Protection**: Public mode blocks private, loopback, and link-local IP addresses with DNS rebinding TOCTOU mitigation.
+- WardLint focuses on static configuration and policy checks rather than dynamic vulnerability exploitation. Unlike heavy penetration-testing proxies or interactive application security testing tools, WardLint is optimized for rapid, automated pre-launch gating.
 
-## Roadmap & Planned Features
-- **Phase 2**: Safety hardening (completed).
-- **Phase 3**: Extended security checks (completed).
-- **Phase 4**: Remediation, OWASP/CWE mapping, and overridable scoring rules (completed).
-- **Phase 5**: JSON/SARIF output, GitHub Action integration, and containerization.
-
-## Origin
-WardLint evolved from **SecureScan**, a monolithic Flask application (preserved on tag `v1-original`). Refactored into a modular library with clean src-layout packaging, reusable core engine, CLI, and web UI.
+## Roadmap & Docs
+- Refer to `docs/ROADMAP.md` and `docs/TODO.md` for complete milestone tracking and planned extensions.
 
 ## Development & Testing
 ```bash
+python -m venv venv
+venv\Scripts\activate
+pip install -e ".[dev,web]"
 python -m pytest
 ruff check .
 ```
 
 ## License
-MIT (LICENSE file added at release)
-```
+MIT License. Copyright (c) 2026 Kushal Pradhan. See [LICENSE](LICENSE) for details.
