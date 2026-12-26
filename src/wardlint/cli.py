@@ -14,7 +14,7 @@ def main():
     # scan parser
     scan_parser = subparsers.add_parser('scan', help='Scan a target URL')
     scan_parser.add_argument('url', help='Target URL to scan')
-    scan_parser.add_argument('--format', choices=['text', 'json'], default='text', help='Output format')
+    scan_parser.add_argument('--format', choices=['text', 'json', 'sarif'], default='text', help='Output format')
     scan_parser.add_argument('--fail-under', type=int, default=None, help='Fail with exit code 1 if score is below N')
     scan_parser.add_argument('--output', type=str, default=None, help='Write output to file path')
     scan_parser.add_argument('--allow-private', action='store_true', help='Allow scanning private/local IP addresses')
@@ -48,6 +48,9 @@ def main():
 
         if args.format == 'json':
             output_text = json.dumps(data, indent=2)
+        elif args.format == 'sarif':
+            from wardlint.reporting import generate_sarif_string
+            output_text = generate_sarif_string(result)
         else:
             lines = [
                 f"Target URL: {result.url}",

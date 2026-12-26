@@ -149,3 +149,39 @@ def test_cli_scan_allow_private(monkeypatch):
         main()
     assert excinfo.value.code == 0
 
+def test_cli_scan_sarif_format(monkeypatch, capsys):
+    mock_result = ScanResult(
+        url="https://example.com",
+        final_url="https://example.com",
+        status_code=200,
+        response_time=0.1,
+        server_header="Test",
+        content_type="text/html",
+        https_enabled="Yes",
+        ssl_valid="Valid",
+        score=90,
+        risk_level="Low Risk",
+        findings=[
+            Finding(
+                title="Missing Header",
+                category="Security Headers",
+                status="Missing",
+                severity="High",
+                description="Header missing",
+                recommendation="Add header"
+            )
+        ]
+    )
+    monkeypatch.setattr('wardlint.cli.run_scan', lambda url, **_: mock_result)
+    monkeypatch.setattr(sys, 'argv', ['wardlint', 'scan', 'https://example.com', '--format', 'sarif'])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main()
+    assert excinfo.value.code == 0
+
+    captured = capsys.readouterr()
+    sarif = json.loads(captured.out)
+    assert sarif['version'] == '2.1.0'
+    assert len(sarif['runs'][0]['results']) == 1
+
+
