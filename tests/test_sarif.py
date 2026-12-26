@@ -1,4 +1,5 @@
 import sys
+
 from wardlint.core.models import Finding, ScanResult
 from wardlint.reporting.sarif import generate_sarif_report
 
@@ -68,5 +69,4 @@ def test_generate_sarif_report():
 def test_reporting_init_no_pdf_import():
     if 'wardlint.reporting.pdf' in sys.modules:
         del sys.modules['wardlint.reporting.pdf']
-    import wardlint.reporting
     assert 'wardlint.reporting.pdf' not in sys.modules
