@@ -77,11 +77,11 @@ docker run --rm wardlint scan https://example.com
 
 ## Safety & Design
 - **Passive by default**: Performs GET/HEAD requests, TLS handshakes, and DNS lookups only. No exploitation, brute-forcing, or payload injection.
-- **Strict SSRF Protection**: Public mode blocks private, loopback, and link-local IP addresses with DNS rebinding TOCTOU mitigation.
+- **Strict SSRF Protection**: Public mode blocks private, loopback, and link-local IP addresses with DNS rebinding TOCTOU mitigation (sequential fallback across validated IPs without re-resolution).
 - WardLint focuses on static configuration and policy checks rather than dynamic vulnerability exploitation. Unlike heavy penetration-testing proxies or interactive application security testing tools, WardLint is optimized for rapid, automated pre-launch gating.
 
 ## Roadmap & Docs
-- Refer to `docs/ROADMAP.md` and `docs/TODO.md` for complete milestone tracking and planned extensions.
+- Refer to [Roadmap](https://github.com/Kub0xKu5h4l/wardlint/blob/main/docs/ROADMAP.md) and [TODO](https://github.com/Kub0xKu5h4l/wardlint/blob/main/docs/TODO.md) for complete milestone tracking and planned extensions.
 
 ## Development & Testing
 ```bash
@@ -93,4 +93,4 @@ ruff check .
 ```
 
 ## License
-MIT License. Copyright (c) 2026 Kushal Pradhan. See [LICENSE](LICENSE) for details.
+MIT License. Copyright (c) 2026 Kushal Pradhan. See [LICENSE](https://github.com/Kub0xKu5h4l/wardlint/blob/main/LICENSE) for details.

@@ -9,8 +9,8 @@ Thank you for considering contributing to WardLint! Here's how you can get start
 3. **Make your changes** and ensure tests pass: `pytest`
 4. **Run linting**: `ruff check .`
 5. **Commit your changes** with clear messages: `git commit -m "Your commit message"`
-5. **Push to your fork**: `git push origin feature/your-feature-name`
-6. **Open a pull request** against the main branch.
+6. **Push to your fork**: `git push origin feature/your-feature-name`
+7. **Open a pull request** against the main branch.
 
 ## Branch Naming Convention
 

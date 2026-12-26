@@ -37,7 +37,7 @@ def scan_info(url: str, allow_private: bool = False, **_kwargs):
             while True:
                 res = validate_url(current_url, allow_private=allow_private)
                 is_valid, validated_url, err_msg = res[:3]
-                resolved_ip = getattr(res, 'resolved_ip', None)
+                resolved_ips = getattr(res, 'resolved_ips', [])
 
                 if not is_valid:
                     return {
@@ -47,8 +47,8 @@ def scan_info(url: str, allow_private: bool = False, **_kwargs):
 
                 parsed_v = urlparse(validated_url)
                 hostname = parsed_v.hostname
-                if resolved_ip and hostname:
-                    session.mount(f"{parsed_v.scheme}://{hostname}", IPPinningAdapter(resolved_ip))
+                if resolved_ips and hostname:
+                    session.mount(f"{parsed_v.scheme}://{hostname}", IPPinningAdapter(resolved_ips))
 
                 resp = session.get(
                     validated_url,
