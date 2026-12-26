@@ -1,5 +1,6 @@
 import importlib.metadata
 import json
+
 from wardlint.core.models import ScanResult
 from wardlint.mapping import get_references
 from wardlint.remediation import get_fix
@@ -9,7 +10,7 @@ def generate_sarif_report(scan: ScanResult) -> dict:
     """Generate a SARIF 2.1.0 document from a ScanResult."""
     try:
         version = importlib.metadata.version("wardlint")
-    except Exception:
+    except importlib.metadata.PackageNotFoundError:
         version = "1.0.0"
 
     passing_statuses = {

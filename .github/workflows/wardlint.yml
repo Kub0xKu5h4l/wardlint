@@ -23,19 +23,23 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install dependencies and WardLint
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,web]"
+          pip install flask
 
       - name: Run Vulnerable Test Site in background
         run: |
           python examples/vulnerable-site/app.py &
           sleep 2
 
-      - name: Run WardLint Scan with SARIF output
-        run: |
-          wardlint scan http://127.0.0.1:5001 --format sarif --output wardlint-results.sarif --allow-private || true
+      - name: Run WardLint Action
+        uses: ./
+        with:
+          target: 'http://127.0.0.1:5001'
+          output-format: 'sarif'
+          output-file: 'wardlint-results.sarif'
+          allow-private: 'true'
 
       - name: Upload SARIF build artifact
         uses: actions/upload-artifact@v4

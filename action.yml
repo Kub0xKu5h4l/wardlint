@@ -29,15 +29,21 @@ runs:
         python-version: '3.10'
     - name: Install WardLint
       shell: bash
-      run: pip install .
+      run: pip install "$GITHUB_ACTION_PATH"
     - name: Run WardLint Scan
       shell: bash
+      env:
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_ALLOW_PRIVATE: ${{ inputs.allow-private }}
+        INPUT_OUTPUT_FORMAT: ${{ inputs.output-format }}
+        INPUT_OUTPUT_FILE: ${{ inputs.output-file }}
       run: |
-        ARGS="scan ${{ inputs.target }} --format ${{ inputs.output-format }} --output ${{ inputs.output-file }}"
-        if [ "${{ inputs.fail-under }}" != "" ]; then
-          ARGS="$ARGS --fail-under ${{ inputs.fail-under }}"
+        ARGS=("scan" "$INPUT_TARGET" "--format" "$INPUT_OUTPUT_FORMAT" "--output" "$INPUT_OUTPUT_FILE")
+        if [ -n "$INPUT_FAIL_UNDER" ]; then
+          ARGS+=("--fail-under" "$INPUT_FAIL_UNDER")
         fi
-        if [ "${{ inputs.allow-private }}" == "true" ]; then
-          ARGS="$ARGS --allow-private"
+        if [ "$INPUT_ALLOW_PRIVATE" == "true" ]; then
+          ARGS+=("--allow-private")
         fi
-        wardlint $ARGS
+        wardlint "${ARGS[@]}"
