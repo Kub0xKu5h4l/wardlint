@@ -1,3 +1,4 @@
+import html
 import os
 from datetime import datetime
 
@@ -7,6 +8,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from wardlint.core.config import load_config
+from wardlint.mapping import get_references
+from wardlint.remediation import get_fix
 
 
 # builds the pdf audit report for a scan and returns the file path
@@ -100,24 +103,24 @@ def generate_pdf_report(scan_data, findings):
 
     summary_data = [
         [
-            Paragraph("<b>Target Website:</b>", body_style), Paragraph(str(scan_data.get('target_url', '')), body_style),
+            Paragraph("<b>Target Website:</b>", body_style), Paragraph(html.escape(str(scan_data.get('target_url', ''))), body_style),
             Paragraph("<b>Security Score:</b>", body_style), Paragraph(f"<b>{score} / 100</b>", body_style)
         ],
         [
-            Paragraph("<b>Final URL:</b>", body_style), Paragraph(str(scan_data.get('final_url', '')), body_style),
-            Paragraph("<b>Risk Rating:</b>", body_style), Paragraph(f"<font color='{risk_color.hexval()}'><b>{risk_level}</b></font>", body_style)
+            Paragraph("<b>Final URL:</b>", body_style), Paragraph(html.escape(str(scan_data.get('final_url', ''))), body_style),
+            Paragraph("<b>Risk Rating:</b>", body_style), Paragraph(f"<font color='{risk_color.hexval()}'><b>{html.escape(str(risk_level))}</b></font>", body_style)
         ],
         [
             Paragraph("<b>HTTP Status Code:</b>", body_style), Paragraph(str(scan_data.get('status_code', '')), body_style),
-            Paragraph("<b>HTTPS Enabled:</b>", body_style), Paragraph(str(scan_data.get('https_enabled', '')), body_style)
+            Paragraph("<b>HTTPS Enabled:</b>", body_style), Paragraph(html.escape(str(scan_data.get('https_enabled', ''))), body_style)
         ],
         [
             Paragraph("<b>Response Time:</b>", body_style), Paragraph(f"{scan_data.get('response_time', 0)} seconds", body_style),
-            Paragraph("<b>SSL Certificate:</b>", body_style), Paragraph(str(scan_data.get('ssl_valid', '')), body_style)
+            Paragraph("<b>SSL Certificate:</b>", body_style), Paragraph(html.escape(str(scan_data.get('ssl_valid', ''))), body_style)
         ],
         [
-            Paragraph("<b>Server Header:</b>", body_style), Paragraph(str(scan_data.get('server_header', '')), body_style),
-            Paragraph("<b>Content-Type:</b>", body_style), Paragraph(str(scan_data.get('content_type', '')), body_style)
+            Paragraph("<b>Server Header:</b>", body_style), Paragraph(html.escape(str(scan_data.get('server_header', ''))), body_style),
+            Paragraph("<b>Content-Type:</b>", body_style), Paragraph(html.escape(str(scan_data.get('content_type', ''))), body_style)
         ]
     ]
 
@@ -159,11 +162,11 @@ def generate_pdf_report(scan_data, findings):
             sev_str = "<font color='#16A34A'>Info</font>"
 
         findings_data.append([
-            Paragraph(item.get('category', ''), body_style),
-            Paragraph(item.get('check_name', ''), body_style),
-            Paragraph(item.get('status', ''), body_style),
+            Paragraph(html.escape(item.get('category', '')), body_style),
+            Paragraph(html.escape(item.get('check_name', '')), body_style),
+            Paragraph(html.escape(item.get('status', '')), body_style),
             Paragraph(sev_str, body_style),
-            Paragraph(item.get('recommendation', ''), body_style)
+            Paragraph(html.escape(item.get('recommendation', '')), body_style)
         ])
 
     findings_table = Table(findings_data, colWidths=[90, 110, 65, 55, 220])
@@ -179,6 +182,61 @@ def generate_pdf_report(scan_data, findings):
     story.append(findings_table)
     story.append(Spacer(1, 15))
 
+    # Remediation section (split across pages naturally, one block per failing finding)
+    failing_findings = []
+    for item in findings:
+        check_name = item.get('check_name')
+        status = item.get('status')
+        refs = get_references(check_name, status)
+        fix_data = get_fix(check_name, status)
+        if refs or fix_data:
+            failing_findings.append((item, refs, fix_data))
+
+    if failing_findings:
+        story.append(Paragraph("Remediation Guidance & References", section_heading))
+
+        rem_heading_style = ParagraphStyle(
+            'RemHeading',
+            parent=styles['Normal'],
+            fontName='Helvetica-Bold',
+            fontSize=10,
+            leading=13,
+            textColor=colors.HexColor('#0F172A'),
+            spaceBefore=6,
+            spaceAfter=3
+        )
+
+        for item, refs, fix_data in failing_findings:
+            c_name = html.escape(item.get('check_name', ''))
+            c_cat = html.escape(item.get('category', ''))
+            c_stat = html.escape(item.get('status', ''))
+
+            story.append(Paragraph(f"<b>Check:</b> {c_name} ({c_cat}) &bull; <b>Status:</b> {c_stat}", rem_heading_style))
+
+            if refs:
+                refs_str = ", ".join([html.escape(r) for r in refs])
+                story.append(Paragraph(f"<b>References:</b> {refs_str}", body_style))
+
+            if fix_data:
+                for key, val in fix_data.items():
+                    if key == 'guidance':
+                        g_text = html.escape(val)
+                        story.append(Paragraph(f"<b>Guidance:</b> {g_text}", body_style))
+                    else:
+                        server_title = html.escape(key.capitalize())
+                        formatted_lines = []
+                        for line in val.split('\n'):
+                            escaped_line = html.escape(line)
+                            leading_spaces = len(line) - len(line.lstrip(' '))
+                            if leading_spaces > 0:
+                                escaped_line = ('&nbsp;' * leading_spaces) + escaped_line.lstrip(' ')
+                            formatted_lines.append(escaped_line)
+                        snippet_html = "<br/>".join(formatted_lines)
+                        story.append(Paragraph(f"<b>{server_title}:</b>", body_style))
+                        story.append(Paragraph(f"<font name='Courier' size=8>{snippet_html}</font>", body_style))
+
+            story.append(Spacer(1, 6))
+
     disclaimer_style = ParagraphStyle(
         'Disclaimer',
         parent=styles['Italic'],
@@ -186,8 +244,8 @@ def generate_pdf_report(scan_data, findings):
         leading=11,
         textColor=colors.HexColor('#94A3B8')
     )
+    story.append(Spacer(1, 10))
     story.append(Paragraph("<b>Disclaimer:</b> WardLint performs non-intrusive, safe configuration checks only. No active exploitation, injection, or brute-force tests were conducted.", disclaimer_style))
 
-    # TODO: add page numbers in the footer if reports get too long
     doc.build(story)
     return pdf_path

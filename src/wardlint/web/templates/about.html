@@ -14,7 +14,7 @@
                     <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fw-bold text-uppercase mb-3">Defensive Cybersecurity</span>
                     <h2 class="fw-extrabold text-dark mb-3">About WardLint</h2>
                     <p class="lead text-muted mb-4">
-                        WardLint is an open defensive security auditing tool designed for localhost environments. It allows website administrators, developers, and security auditors to evaluate basic HTTP response headers, HTTPS encryption setups, certificate lifecycles, and cookie security configurations.
+                        WardLint is an open defensive security auditing tool designed for web security assessments with strict target policy enforcement. It allows website administrators, developers, and security auditors to evaluate HTTP response headers, HTTPS encryption setups, certificate lifecycles, cookie security configurations, and DNS trust records.
                     </p>
 
                     <div class="alert alert-info border-0 rounded-3 p-3">
@@ -34,15 +34,17 @@
                         </div>
                         <div class="card-body px-4">
                             <ul class="list-group list-group-flush small">
-                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> URL syntax formatting and reachability validation</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> URL syntax formatting and target policy validation</li>
                                 <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> Private/internal IP and localhost block enforcing</li>
-                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> Security Header evaluation (CSP, HSTS, X-Frame, etc.)</li>
-                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> TLS / SSL Certificate expiration & issuer check</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> Security Header evaluation & Header Value validation</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> TLS / SSL Certificate expiration, issuer & encryption check</li>
                                 <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> Response Cookie security flags (Secure, HttpOnly, SameSite)</li>
-                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> HTTP-to-HTTPS redirect verification</li>
-                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> Weighted Security Scoring & Risk Rating (0-100)</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> HTTP-to-HTTPS redirect verification & excessive hops</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> HTML & Subresource Integrity (SRI) audit, mixed content & target security</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> DNS Trust checks (SPF, DMARC, CAA records & security.txt)</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> Weighted Security Scoring & Risk Rating (0-100) with OWASP/CWE mapping</li>
                                 <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> SQLite local scan history logging</li>
-                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> ReportLab PDF report generation</li>
+                                <li class="list-group-item bg-transparent px-0"><i class="fa-solid fa-check text-success me-2"></i> ReportLab PDF report generation with actionable fix snippets</li>
                             </ul>
                         </div>
                     </div>
