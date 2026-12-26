@@ -182,7 +182,7 @@ def generate_pdf_report(scan_data, findings):
     story.append(findings_table)
     story.append(Spacer(1, 15))
 
-    # Remediation section (full-width blocks after the table, one per failing finding)
+    # Remediation section (split across pages naturally, one block per failing finding)
     failing_findings = []
     for item in findings:
         check_name = item.get('check_name')
@@ -202,17 +202,8 @@ def generate_pdf_report(scan_data, findings):
             fontSize=10,
             leading=13,
             textColor=colors.HexColor('#0F172A'),
-            spaceBefore=4,
-            spaceAfter=4
-        )
-
-        code_style = ParagraphStyle(
-            'SnippetCode',
-            parent=styles['Normal'],
-            fontName='Courier',
-            fontSize=8,
-            leading=11,
-            textColor=colors.HexColor('#1E293B')
+            spaceBefore=6,
+            spaceAfter=3
         )
 
         for item, refs, fix_data in failing_findings:
@@ -220,18 +211,17 @@ def generate_pdf_report(scan_data, findings):
             c_cat = html.escape(item.get('category', ''))
             c_stat = html.escape(item.get('status', ''))
 
-            block_content = []
-            block_content.append(Paragraph(f"<b>Check:</b> {c_name} ({c_cat}) &bull; <b>Status:</b> {c_stat}", rem_heading_style))
+            story.append(Paragraph(f"<b>Check:</b> {c_name} ({c_cat}) &bull; <b>Status:</b> {c_stat}", rem_heading_style))
 
             if refs:
                 refs_str = ", ".join([html.escape(r) for r in refs])
-                block_content.append(Paragraph(f"<b>References:</b> {refs_str}", body_style))
+                story.append(Paragraph(f"<b>References:</b> {refs_str}", body_style))
 
             if fix_data:
                 for key, val in fix_data.items():
                     if key == 'guidance':
                         g_text = html.escape(val)
-                        block_content.append(Paragraph(f"<b>Guidance:</b> {g_text}", body_style))
+                        story.append(Paragraph(f"<b>Guidance:</b> {g_text}", body_style))
                     else:
                         server_title = html.escape(key.capitalize())
                         formatted_lines = []
@@ -239,23 +229,12 @@ def generate_pdf_report(scan_data, findings):
                             escaped_line = html.escape(line)
                             leading_spaces = len(line) - len(line.lstrip(' '))
                             if leading_spaces > 0:
-                                escaped_line = ('&nbsp;' * (leading_spaces * 2)) + escaped_line.lstrip(' ')
+                                escaped_line = ('&nbsp;' * leading_spaces) + escaped_line.lstrip(' ')
                             formatted_lines.append(escaped_line)
                         snippet_html = "<br/>".join(formatted_lines)
-                        block_content.append(Spacer(1, 2))
-                        block_content.append(Paragraph(f"<b>{server_title}:</b>", body_style))
-                        block_content.append(Paragraph(f"<font name='Courier' size=8>{snippet_html}</font>", code_style))
+                        story.append(Paragraph(f"<b>{server_title}:</b>", body_style))
+                        story.append(Paragraph(f"<font name='Courier' size=8>{snippet_html}</font>", body_style))
 
-            block_content.append(Spacer(1, 4))
-
-            rem_table = Table([[block_content]], colWidths=[540])
-            rem_table.setStyle(TableStyle([
-                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#F8FAFC')),
-                ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E1')),
-                ('PADDING', (0, 0), (-1, -1), 8),
-                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ]))
-            story.append(rem_table)
             story.append(Spacer(1, 6))
 
     disclaimer_style = ParagraphStyle(
