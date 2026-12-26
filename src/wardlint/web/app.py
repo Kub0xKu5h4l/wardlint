@@ -178,6 +178,18 @@ def download_json(scan_id):
 
     scan_dict = dict(scan_row)
     findings_list = [dict(f) for f in findings_rows]
+    reconstructed_findings = []
+    for f in findings_list:
+        check_name = f.get('check_name') or f.get('title', '')
+        status = f.get('status', '')
+        refs = get_references(check_name, status)
+        fix_dict = get_fix(check_name, status)
+        f_data = dict(f)
+        f_data['title'] = check_name
+        f_data['references'] = refs
+        f_data['fix'] = fix_dict
+        reconstructed_findings.append(Finding.from_dict(f_data))
+
     data = {
         "url": scan_dict.get('target_url'),
         "final_url": scan_dict.get('final_url'),
@@ -189,7 +201,7 @@ def download_json(scan_id):
         "ssl_valid": scan_dict.get('ssl_valid'),
         "score": scan_dict.get('score'),
         "risk_level": scan_dict.get('risk_level'),
-        "findings": [Finding.from_dict(f).to_dict() for f in findings_list]
+        "findings": [f.to_dict() for f in reconstructed_findings]
     }
     json_bytes = json.dumps(data, indent=2).encode('utf-8')
     return send_file(
@@ -212,6 +224,18 @@ def download_sarif(scan_id):
 
     scan_dict = dict(scan_row)
     findings_list = [dict(f) for f in findings_rows]
+    reconstructed_findings = []
+    for f in findings_list:
+        check_name = f.get('check_name') or f.get('title', '')
+        status = f.get('status', '')
+        refs = get_references(check_name, status)
+        fix_dict = get_fix(check_name, status)
+        f_data = dict(f)
+        f_data['title'] = check_name
+        f_data['references'] = refs
+        f_data['fix'] = fix_dict
+        reconstructed_findings.append(Finding.from_dict(f_data))
+
     scan_result = ScanResult(
         url=scan_dict.get('target_url', ''),
         final_url=scan_dict.get('final_url', ''),
@@ -223,7 +247,7 @@ def download_sarif(scan_id):
         ssl_valid=scan_dict.get('ssl_valid', ''),
         score=scan_dict.get('score', 0),
         risk_level=scan_dict.get('risk_level', ''),
-        findings=[Finding.from_dict(f) for f in findings_list]
+        findings=reconstructed_findings
     )
     sarif_str = generate_sarif_string(scan_result)
     sarif_bytes = sarif_str.encode('utf-8')

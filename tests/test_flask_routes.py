@@ -46,16 +46,18 @@ def test_download_json_and_sarif_routes(client):
     cur.execute('''
         INSERT INTO findings (scan_id, category, check_name, status, severity, description, recommendation)
         VALUES (?, ?, ?, ?, ?, ?, ?)
-    ''', (scan_id, 'Headers', 'Missing CSP', 'Missing', 'Medium', 'CSP missing', 'Add CSP'))
+    ''', (scan_id, 'Headers', 'Content-Security-Policy', 'Missing', 'Medium', 'CSP missing', 'Add CSP'))
     conn.commit()
     conn.close()
 
     res_json = client.get(f'/download/json/{scan_id}')
     assert res_json.status_code == 200
-    assert b'score' in res_json.data
+    data = res_json.get_json()
+    assert data['score'] == 80
+    assert len(data['findings']) == 1
+    assert 'OWASP' in str(data['findings'][0]['references']) or 'CWE-693' in str(data['findings'][0]['references'])
 
     res_sarif = client.get(f'/download/sarif/{scan_id}')
     assert res_sarif.status_code == 200
     assert b'2.1.0' in res_sarif.data
-
-
+    assert b'CWE-693' in res_sarif.data or b'OWASP' in res_sarif.data
