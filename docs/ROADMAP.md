@@ -48,5 +48,5 @@
 - **Key Deliverables**:
   - Comprehensive README, LICENSE, CONTRIBUTING, SECURITY, and CHANGELOG.
   - Security hardening (IP pinning / DNS-rebinding TOCTOU closure, dependency audit and upgrades via pip-audit).
-  - CI/CD workflow (`ci.yml`) for Python 3.10 and 3.12.
+  - CI/CD workflow (`ci.yml`) for Python 3.11 and 3.12.
   - PyPI release readiness (sdist, wheel, twine check, clean-venv install test).

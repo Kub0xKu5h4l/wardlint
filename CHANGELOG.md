@@ -20,6 +20,3 @@ All notable changes to WardLint will be documented in this file.
 - MIT License added with Copyright (c) 2026 Kushal Pradhan.
 - Added CONTRIBUTING.md, SECURITY.md, and CHANGELOG.md.
 - Updated pyproject.toml (`requires-python >=3.11`, `setuptools>=77`).
-
-## Older Versions
-- `master` + tag `v1-original`: Original Flask app. Do not modify or rewrite them.
