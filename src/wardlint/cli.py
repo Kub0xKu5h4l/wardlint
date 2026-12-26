@@ -4,7 +4,6 @@ import os
 import sys
 
 from wardlint.core.engine import FetchError, ValidationError, run_scan
-from wardlint.web.app import create_app
 
 
 def main():
@@ -27,6 +26,11 @@ def main():
     args = parser.parse_args()
 
     if args.command == 'web':
+        try:
+            from wardlint.web.app import create_app
+        except ImportError:
+            print("Web UI needs Flask: pip install 'wardlint[web]'", file=sys.stderr)
+            sys.exit(2)
         app = create_app()
         app.run(host=args.host, port=args.port)
         return 0

@@ -2,6 +2,11 @@
 
 All notable changes to WardLint will be documented in this file.
 
+## [1.0.1] - 2026-12-27
+
+### Fixed
+- CLI crashed without the web extra: `pip install wardlint` (no `[web]`) now works; `web` prints `Web UI needs Flask: pip install 'wardlint[web]'` and exits 2 when Flask is missing.
+
 ## [1.0.0] - 2026-12-27
 
 ### Security
