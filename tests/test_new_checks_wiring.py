@@ -84,7 +84,7 @@ def test_engine_passes_allow_private(monkeypatch):
 
     monkeypatch.setattr('wardlint.core.engine.scan_info', mock_scan_info)
     monkeypatch.setattr('wardlint.core.engine.scan_dns_trust', mock_scan_dns_trust)
-    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url, resolved_ip=None: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
+    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url, resolved_ips=None: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
     monkeypatch.setattr('wardlint.core.engine.validate_url', lambda url, allow_private=False: (True, url, ''))
 
     run_scan('https://127.0.0.1', allow_private=True)
@@ -118,7 +118,7 @@ def test_run_scan_html_sri_finding(monkeypatch):
         }
 
     monkeypatch.setattr('wardlint.core.engine.scan_info', mock_scan_info)
-    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url, resolved_ip=None: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
+    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url, resolved_ips=None: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
     monkeypatch.setattr('wardlint.core.engine.validate_url', lambda url, allow_private=False: (True, url, ''))
 
     result = run_scan('https://example.com')

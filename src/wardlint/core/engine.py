@@ -33,11 +33,11 @@ def run_scan(url: str, allow_private: bool = False, **_kwargs) -> ScanResult:
     try:
         res = validate_url(url.strip(), allow_private=allow_private)
         is_valid, formatted_url, error_msg = res[:3]
-        resolved_ip = getattr(res, 'resolved_ip', None)
+        resolved_ips = getattr(res, 'resolved_ips', [])
     except TypeError:
         res = validate_url(url.strip())
         is_valid, formatted_url, error_msg = res[:3]
-        resolved_ip = getattr(res, 'resolved_ip', None)
+        resolved_ips = getattr(res, 'resolved_ips', [])
 
     if not is_valid:
         raise ValidationError(error_msg)
@@ -57,7 +57,7 @@ def run_scan(url: str, allow_private: bool = False, **_kwargs) -> ScanResult:
     header_findings_raw = scan_headers(response_obj.headers)
     header_values_findings_raw = scan_header_values(response_obj.headers)
 
-    ssl_result = scan_ssl(formatted_url, resolved_ip=resolved_ip)
+    ssl_result = scan_ssl(formatted_url, resolved_ips=resolved_ips)
     ssl_findings_raw = ssl_result['findings']
 
     cookie_findings_raw = scan_cookies(response_obj)

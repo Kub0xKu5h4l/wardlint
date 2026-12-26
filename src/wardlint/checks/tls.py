@@ -7,9 +7,7 @@ from wardlint.core.config import load_config
 
 
 # check https and ssl cert status for a url
-def scan_ssl(url: str, resolved_ips: list[str] | str | None = None, resolved_ip: str | None = None):
-    if resolved_ips is None and resolved_ip is not None:
-        resolved_ips = resolved_ip
+def scan_ssl(url: str, resolved_ips: list[str] | str | None = None):
     cfg = load_config()
     timeout = cfg['DEFAULT_TIMEOUT']
 
