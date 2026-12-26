@@ -34,8 +34,8 @@ wardlint web --host 127.0.0.1 --port 5000
 - **TLS/SSL Certificate**: HTTPS encryption status, issuer, expiry date, validity.
 - **Cookies**: Secure, HttpOnly, and SameSite flag analysis.
 - **Redirects**: HTTP-to-HTTPS upgrade checks and redirect chains.
-- **Scoring & Reporting**: 0-100 security score, risk level classification, and PDF report generation via web UI.
-- **Remediation & Mapping**: OWASP Top 10:2025 and CWE mapping for findings, plus actionable fix snippets (Nginx, Apache, Flask, Express) for headers and cookies, and guidance for TLS, HTML, and DNS findings (starting points to test before deploying).
+- **Scoring & Reporting**: 0-100 security score, risk level classification, and PDF report generation via web UI (with multi-page remediation guidance sections).
+- **Remediation & Mapping**: OWASP Top 10:2025 and CWE mapping for findings, plus actionable fix snippets (Nginx, Apache, Flask, Express) and guidance (TLS, HTML, DNS), displayed across CLI, Web UI results pages, and PDF reports.
 - **CLI & Output**: CLI text output displays references and indented fix snippets for failing findings only. JSON output includes `references` and `fix` in findings. Scoring rules can be customized programmatically via `calculate_score(findings, deductions=...)`.
 - *Note: SARIF reporting and GitHub Action integration are planned for future phases.*
 

@@ -25,13 +25,14 @@
   - DNS trust checks (SPF, DMARC, CAA, security.txt).
   - example.com score: 50 before, 44 after (CAA and security.txt missing).
 
-## Phase 4: Remediation & Mapping (COMPLETED)
-- **Goal**: Actionable fix suggestions, standard mapping, and overridable scoring rules.
+## Phase 4: Remediation, Mapping & Results (COMPLETED)
+- **Goal**: Actionable fix suggestions, standard mapping, overridable scoring rules, and comprehensive Web UI & PDF reporting.
 - **Key Deliverables**:
   - OWASP Top 10:2025 and CWE mapping module (`src/wardlint/mapping/`).
   - Actionable fix code snippet generator (`src/wardlint/remediation/`) for Nginx, Apache, Flask, Express (headers/cookies) and guidance (TLS, HTML/SRI, DNS).
-  - Engine and CLI integration showing references and indented fix snippets for failing findings.
+  - Engine and CLI integration showing references and fix snippets for failing findings.
   - Configurable scoring rules table (`DEFAULT_DEDUCTIONS`, `calculate_score(findings, deductions=...)`).
+  - Phase 4c Web UI results integration (OWASP/CWE references, auto-escaped `<pre>` fix snippet blocks) and PDF report generation (full-width remediation sections splitting across pages).
 
 ## Phase 5: CI & Ecosystem Integration (PLANNED)
 - **Goal**: CI-native reporting and containerization.
