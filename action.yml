@@ -1,0 +1,43 @@
+name: 'WardLint Security Audit'
+description: 'Passive web security auditor for CI/CD'
+inputs:
+  target:
+    description: 'Target URL to scan'
+    required: true
+  fail-under:
+    description: 'Fail exit code if score below N'
+    required: false
+    default: ''
+  allow-private:
+    description: 'Allow scanning private/local IP addresses'
+    required: false
+    default: 'false'
+  output-format:
+    description: 'Output format (text, json, sarif)'
+    required: false
+    default: 'sarif'
+  output-file:
+    description: 'File path to save output'
+    required: false
+    default: 'wardlint-results.sarif'
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+    - name: Install WardLint
+      shell: bash
+      run: pip install .
+    - name: Run WardLint Scan
+      shell: bash
+      run: |
+        ARGS="scan ${{ inputs.target }} --format ${{ inputs.output-format }} --output ${{ inputs.output-file }}"
+        if [ "${{ inputs.fail-under }}" != "" ]; then
+          ARGS="$ARGS --fail-under ${{ inputs.fail-under }}"
+        fi
+        if [ "${{ inputs.allow-private }}" == "true" ]; then
+          ARGS="$ARGS --allow-private"
+        fi
+        wardlint $ARGS
