@@ -1,3 +1,5 @@
+from datetime import UTC
+
 from wardlint.mapping import get_references
 
 
@@ -108,8 +110,8 @@ def test_offline_coverage_all_checks(monkeypatch):
         def __exit__(self, *args):
             pass
         def getpeercert(self):
-            from datetime import datetime, timedelta, timezone
-            soon = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=10)
+            from datetime import datetime, timedelta
+            soon = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=10)
             return {'notAfter': soon.strftime('%b %d %H:%M:%S %Y GMT')}
     monkeypatch.setattr('wardlint.checks.tls.ssl.create_default_context', lambda: type('Ctx', (), {'wrap_socket': lambda *args, **kwargs: MockSSLSockExpiringSoon()}))
     all_findings.extend(scan_ssl('https://example.com')['findings'])

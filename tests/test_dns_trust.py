@@ -110,7 +110,7 @@ def test_security_txt_connection_error_gives_info(monkeypatch):
     def mock_get(*args, **kwargs):
         raise requests.exceptions.ConnectionError("offline")
 
-    monkeypatch.setattr('requests.get', mock_get)
+    monkeypatch.setattr('requests.Session.get', lambda self, url, **kwargs: mock_get(url, **kwargs))
     monkeypatch.setattr('wardlint.checks.dns_trust._resolve_dns', lambda domain, rdtype: [])
 
     findings = scan_dns_trust('https://example.com', allow_private=False)
@@ -132,7 +132,7 @@ def test_security_txt_404_missing_only_well_known(monkeypatch):
         requested_urls.append(url)
         return MockResponse()
 
-    monkeypatch.setattr('requests.get', mock_get)
+    monkeypatch.setattr('requests.Session.get', lambda self, url, **kwargs: mock_get(url, **kwargs))
     monkeypatch.setattr('wardlint.checks.dns_trust._resolve_dns', lambda domain, rdtype: [])
 
     findings = scan_dns_trust('https://example.com', allow_private=False)
@@ -156,7 +156,7 @@ def test_security_txt_redirect_rejected_no_second_request(monkeypatch):
         requested_urls.append(url)
         return MockRedirectResponse()
 
-    monkeypatch.setattr('requests.get', mock_get)
+    monkeypatch.setattr('requests.Session.get', lambda self, url, **kwargs: mock_get(url, **kwargs))
     monkeypatch.setattr('wardlint.checks.dns_trust._resolve_dns', lambda domain, rdtype: [])
 
     findings = scan_dns_trust('https://example.com', allow_private=False)
@@ -181,7 +181,7 @@ def test_security_txt_success_no_verify_false(monkeypatch):
         get_calls.append(kwargs)
         return MockSuccessResponse()
 
-    monkeypatch.setattr('requests.get', mock_get)
+    monkeypatch.setattr('requests.Session.get', lambda self, url, **kwargs: mock_get(url, **kwargs))
     monkeypatch.setattr('wardlint.checks.dns_trust._resolve_dns', lambda domain, rdtype: [])
 
     findings = scan_dns_trust('https://example.com', allow_private=False)

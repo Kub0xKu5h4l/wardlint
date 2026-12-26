@@ -17,7 +17,7 @@ It exists to be *better than* existing scanners, not a clone. Every feature must
 - Work happens on phase-N/name branches from main.
 - v1 layout: `app.py`, `config.py`, `scanners/` (info, header, ssl, cookie, redirect, score_calculator,
   url_validator), `reports/pdf_generator.py`, `templates/`, `static/`, SQLite tables `scans` + `findings`.
-- Python 3.12 locally; library must support Python >= 3.10.
+- Python 3.12 locally; library must support Python >= 3.11.
 
 ## Target architecture (rules, not suggestions)
 Data flow: `Target -> Fetcher (HTTP once) -> checks -> Findings -> ScanResult -> outputs`

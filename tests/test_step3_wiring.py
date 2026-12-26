@@ -32,7 +32,7 @@ def test_run_scan_fills_references_and_fixes(monkeypatch):
          'severity': 'Medium', 'description': 'HSTS missing', 'recommendation': 'Add HSTS'}
     ])
     monkeypatch.setattr('wardlint.core.engine.scan_header_values', lambda headers: [])
-    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
+    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url, resolved_ip=None: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
     monkeypatch.setattr('wardlint.core.engine.scan_cookies', lambda resp: [])
     monkeypatch.setattr('wardlint.core.engine.scan_redirects', lambda info: [
         {'category': 'Redirects & Navigation', 'check_name': 'Redirect Chain Length', 'status': 'Normal',
