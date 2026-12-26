@@ -25,7 +25,7 @@ def test_scan_info_max_redirects_exceeded(monkeypatch):
             self.content = b"redirect"
 
     # Mock requests.get to return a redirect loop
-    monkeypatch.setattr('requests.get', lambda url, **kwargs: MockResp(302, {'Location': 'https://example.com/loop'}, url))
+    monkeypatch.setattr('requests.Session.get', lambda self, url, **kwargs: MockResp(302, {'Location': 'https://example.com/loop'}, url))
     monkeypatch.setattr('wardlint.core.fetch.validate_url', lambda url, **kwargs: (True, url, ''))
 
     res = scan_info('https://example.com')

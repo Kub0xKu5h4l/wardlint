@@ -7,10 +7,9 @@ from urllib3.exceptions import InsecureRequestWarning
 
 from wardlint.core.config import load_config
 from wardlint.core.models import ScanSnapshot
-from wardlint.core.target import IPPinningAdapter, get_pinned_ip, validate_url
+from wardlint.core.target import IPPinningAdapter, validate_url
 
 
-# grabs basic HTTP info and response metadata for the target url with manual redirect validation
 def scan_info(url: str, allow_private: bool = False, **_kwargs):
     cfg = load_config()
     timeout = cfg['DEFAULT_TIMEOUT']
@@ -31,39 +30,33 @@ def scan_info(url: str, allow_private: bool = False, **_kwargs):
         history = []
 
         session = requests.Session()
-        is_mocked = (requests.get != requests.api.get)
+        session.trust_env = False
+
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', InsecureRequestWarning)
             while True:
-                is_valid, validated_url, err_msg = validate_url(current_url, allow_private=allow_private)
+                res = validate_url(current_url, allow_private=allow_private)
+                is_valid, validated_url, err_msg = res[:3]
+                resolved_ip = getattr(res, 'resolved_ip', None)
+
                 if not is_valid:
                     return {
                         'success': False,
                         'error': f"Redirect validation failed for {current_url}: {err_msg}"
                     }
 
-                if is_mocked:
-                    resp = requests.get(
-                        validated_url,
-                        headers=headers,
-                        timeout=timeout,
-                        allow_redirects=False,
-                        verify=False
-                    )
-                else:
-                    parsed_v = urlparse(validated_url)
-                    hostname = parsed_v.hostname
-                    pinned_ip = get_pinned_ip(validated_url) or get_pinned_ip(hostname)
-                    if pinned_ip and hostname:
-                        session.mount(f"{parsed_v.scheme}://{hostname}", IPPinningAdapter(pinned_ip, hostname))
+                parsed_v = urlparse(validated_url)
+                hostname = parsed_v.hostname
+                if resolved_ip and hostname:
+                    session.mount(f"{parsed_v.scheme}://{hostname}", IPPinningAdapter(resolved_ip))
 
-                    resp = session.get(
-                        validated_url,
-                        headers=headers,
-                        timeout=timeout,
-                        allow_redirects=False,
-                        verify=False  # ignore ssl errors for self-signed certs
-                    )
+                resp = session.get(
+                    validated_url,
+                    headers=headers,
+                    timeout=timeout,
+                    allow_redirects=False,
+                    verify=False
+                )
 
                 if resp.is_redirect or resp.status_code in (301, 302, 303, 307, 308):
                     location = resp.headers.get('Location')

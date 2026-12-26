@@ -5,17 +5,21 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wardlint"
 version = "1.0.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Kushal Pradhan"}]
+urls = {Homepage = "https://github.com/Kub0xKu5h4l/wardlint"}
 dependencies = [
-  "requests==2.32.3",
+  "requests>=2.33.0",
   "reportlab==4.2.5",
   "beautifulsoup4==4.12.3",
-  "urllib3==2.6.3",
-  "dnspython==2.6.1"
+  "urllib3>=2.8.0",
+  "dnspython==2.9.2"
 ]
 
 [project.optional-dependencies]
-web = ["Flask==3.0.2"]
+web = ["Flask>=3.1.3"]
 dev = ["pytest>=7.0", "ruff>=0.1.0"]
 
 [project.scripts]
@@ -32,4 +36,4 @@ wardlint = ["web/templates/**/*.html", "web/static/**/*"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"

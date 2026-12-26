@@ -17,6 +17,5 @@
 - ~~The About page's list of checks is outdated~~ (Fixed in Phase 4c).
 - PDF report remediation section utilizes ReportLab flowable paragraphs and tables that split naturally across pages without table-cell overflow.
 
-## Phase 2 Dependency Audit (`pip-audit`):
-- `pip-audit` identified known vulnerabilities in installed dependencies (`flask`, `pillow`, `requests`, `urllib3`). Per Phase 2 policy, `requirements.txt` and `pyproject.toml` are not modified during this phase; dependency version upgrades are scheduled for a later hardening phase.
+- Pillow Advisory: `pip-audit` flags security advisories in Pillow (transitive dependency via ReportLab) with no upstream fix listed as of Phase 6 release.
 

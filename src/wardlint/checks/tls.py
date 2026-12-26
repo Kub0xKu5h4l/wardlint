@@ -4,11 +4,10 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 from wardlint.core.config import load_config
-from wardlint.core.target import get_pinned_ip
 
 
 # check https and ssl cert status for a url
-def scan_ssl(url: str):
+def scan_ssl(url: str, resolved_ip: str | None = None):
     cfg = load_config()
     timeout = cfg['DEFAULT_TIMEOUT']
 
@@ -39,10 +38,10 @@ def scan_ssl(url: str):
         return result
 
     # TODO: check TLS version (1.2/1.3) and cipher suite later
-    pinned_ip = get_pinned_ip(url) or get_pinned_ip(hostname) or hostname
+    target_ip = resolved_ip or hostname
     context = ssl.create_default_context()
     try:
-        with socket.create_connection((pinned_ip, port), timeout=timeout) as sock:  # noqa: SIM117
+        with socket.create_connection((target_ip, port), timeout=timeout) as sock:  # noqa: SIM117
             with context.wrap_socket(sock, server_hostname=hostname) as ssock:
                 cert = ssock.getpeercert()
 
