@@ -6,10 +6,21 @@ from wardlint.core.fetch import scan_info
 from wardlint.core.target import validate_url
 
 
-def test_ip_pinning_validation_result():
+def test_ip_pinning_validation_result(monkeypatch):
+    monkeypatch.setattr('socket.getaddrinfo', lambda host, port, *args, **kwargs: [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))])
     res = validate_url('https://example.com', allow_private=True)
     assert res[0] is True
-    assert res.resolved_ip is not None
+    assert res.resolved_ip == '93.184.216.34'
+
+
+def test_global_urllib3_unchanged():
+    import urllib3
+
+    from wardlint.core.target import IPPinningAdapter
+    orig_cls = urllib3.HTTPSConnectionPool.ConnectionCls
+    adapter = IPPinningAdapter('127.0.0.1')
+    assert urllib3.HTTPSConnectionPool.ConnectionCls is orig_cls
+    assert adapter.poolmanager.pool_classes_by_scheme['https'].ConnectionCls is not orig_cls
 
 
 def test_local_server_ip_pinning(monkeypatch):

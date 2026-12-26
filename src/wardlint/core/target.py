@@ -1,41 +1,10 @@
 import ipaddress
 import re
 import socket
-import threading
 from urllib.parse import urlparse
 
 import urllib3
 from requests.adapters import HTTPAdapter
-
-_thread_local = threading.local()
-
-
-class PinningHTTPSConnection(urllib3.connection.HTTPSConnection):
-    def _new_conn(self):
-        orig_host = self.host
-        pinned_ip = getattr(_thread_local, 'pinned_ip', None)
-        if pinned_ip:
-            self.host = pinned_ip
-        try:
-            return super()._new_conn()
-        finally:
-            self.host = orig_host
-
-
-class PinningHTTPConnection(urllib3.connection.HTTPConnection):
-    def _new_conn(self):
-        orig_host = self.host
-        pinned_ip = getattr(_thread_local, 'pinned_ip', None)
-        if pinned_ip:
-            self.host = pinned_ip
-        try:
-            return super()._new_conn()
-        finally:
-            self.host = orig_host
-
-
-urllib3.connectionpool.HTTPSConnectionPool.ConnectionCls = PinningHTTPSConnection
-urllib3.connectionpool.HTTPConnectionPool.ConnectionCls = PinningHTTPConnection
 
 
 class IPPinningAdapter(HTTPAdapter):
@@ -43,12 +12,40 @@ class IPPinningAdapter(HTTPAdapter):
         self.pinned_ip = pinned_ip
         super().__init__(*args, **kwargs)
 
-    def send(self, request, **kwargs):
-        _thread_local.pinned_ip = self.pinned_ip
-        try:
-            return super().send(request, **kwargs)
-        finally:
-            _thread_local.pinned_ip = None
+    def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
+        super().init_poolmanager(connections, maxsize, block=block, **pool_kwargs)
+        pinned_ip = self.pinned_ip
+
+        class PinnedHTTPSConnection(urllib3.connection.HTTPSConnection):
+            def _new_conn(self):
+                orig_host = self.host
+                if pinned_ip:
+                    self.host = pinned_ip
+                try:
+                    return super()._new_conn()
+                finally:
+                    self.host = orig_host
+
+        class PinnedHTTPConnection(urllib3.connection.HTTPConnection):
+            def _new_conn(self):
+                orig_host = self.host
+                if pinned_ip:
+                    self.host = pinned_ip
+                try:
+                    return super()._new_conn()
+                finally:
+                    self.host = orig_host
+
+        class PinnedHTTPSConnectionPool(urllib3.connectionpool.HTTPSConnectionPool):
+            ConnectionCls = PinnedHTTPSConnection
+
+        class PinnedHTTPConnectionPool(urllib3.connectionpool.HTTPConnectionPool):
+            ConnectionCls = PinnedHTTPConnection
+
+        self.poolmanager.pool_classes_by_scheme = {
+            'http': PinnedHTTPConnectionPool,
+            'https': PinnedHTTPSConnectionPool,
+        }
 
 
 class ValidationResult(tuple):
