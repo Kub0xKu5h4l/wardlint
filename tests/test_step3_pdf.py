@@ -46,6 +46,8 @@ def test_pdf_remediation_content_and_layout(tmp_path, monkeypatch):
 
     findings = []
     for name in failing_check_names:
+        refs = get_references(name, 'Missing')
+        assert isinstance(refs, list) and len(refs) > 0, f"get_references returned empty for {name}"
         findings.append({
             'category': 'Security & Trust',
             'check_name': name,
@@ -84,6 +86,10 @@ def test_pdf_remediation_content_and_layout(tmp_path, monkeypatch):
     assert len(captured_stories) == 1
     story_texts = [str(elem.text) for elem in captured_stories[0] if hasattr(elem, 'text') and elem.text]
     full_story_text = " ".join(story_texts)
+
+    # Assert number of story texts starting with "<b>Check:</b>" equals len(failing_check_names)
+    check_headers = [t for t in story_texts if t.startswith("<b>Check:</b>")]
+    assert len(check_headers) == len(failing_check_names)
 
     # Verify every failing check's references and get_fix values are present
     for name in failing_check_names:
