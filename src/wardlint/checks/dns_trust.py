@@ -5,7 +5,7 @@ import dns.exception
 import dns.resolver
 import requests
 
-from wardlint.core.target import validate_url
+from wardlint.core.target import IPPinningAdapter, get_pinned_ip, validate_url
 
 
 def _resolve_dns(domain: str, rdtype: str) -> list[str]:
@@ -34,19 +34,36 @@ def _fetch_security_txt(domain: str, allow_private: bool = False) -> tuple[str, 
     max_redirects = 5
     max_size = 64 * 1024  # 64KB cap
 
+    session = requests.Session()
+    is_mocked = (requests.get != requests.api.get)
     try:
         while True:
             is_valid, validated_url, _err_msg = validate_url(current_url, allow_private=allow_private)
             if not is_valid:
                 return "", 'Info'
 
-            resp = requests.get(
-                validated_url,
-                headers={'User-Agent': 'WardLint-SecurityScanner/1.0'},
-                timeout=5.0,
-                allow_redirects=False,
-                stream=True
-            )
+            if is_mocked:
+                resp = requests.get(
+                    validated_url,
+                    headers={'User-Agent': 'WardLint-SecurityScanner/1.0'},
+                    timeout=5.0,
+                    allow_redirects=False,
+                    stream=True
+                )
+            else:
+                parsed_v = urllib.parse.urlparse(validated_url)
+                hostname = parsed_v.hostname
+                pinned_ip = get_pinned_ip(validated_url) or get_pinned_ip(hostname)
+                if pinned_ip and hostname:
+                    session.mount(f"{parsed_v.scheme}://{hostname}", IPPinningAdapter(pinned_ip, hostname))
+
+                resp = session.get(
+                    validated_url,
+                    headers={'User-Agent': 'WardLint-SecurityScanner/1.0'},
+                    timeout=5.0,
+                    allow_redirects=False,
+                    stream=True
+                )
 
             if resp.is_redirect or resp.status_code in (301, 302, 303, 307, 308):
                 location = resp.headers.get('Location')

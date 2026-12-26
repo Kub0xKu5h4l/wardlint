@@ -3,6 +3,52 @@ import re
 import socket
 from urllib.parse import urlparse
 
+import urllib3
+from requests.adapters import HTTPAdapter
+
+_PINNED_IP_CACHE = {}
+
+def get_pinned_ip(key: str) -> str | None:
+    return _PINNED_IP_CACHE.get(key)
+
+def clear_pinned_ip_cache():
+    _PINNED_IP_CACHE.clear()
+
+class IPPinningAdapter(HTTPAdapter):
+    def __init__(self, pinned_ip: str, original_hostname: str, *args, **kwargs):
+        self.pinned_ip = pinned_ip
+        self.original_hostname = original_hostname
+        super().__init__(*args, **kwargs)
+
+    def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
+        pinned_ip = self.pinned_ip
+        original_hostname = self.original_hostname
+
+        class PinningHTTPSConnection(urllib3.connection.HTTPSConnection):
+            def connect(self):
+                if pinned_ip:
+                    self.host = pinned_ip
+                if original_hostname:
+                    self.server_hostname = original_hostname
+                super().connect()
+
+        class PinningHTTPConnection(urllib3.connection.HTTPConnection):
+            def connect(self):
+                if pinned_ip:
+                    self.host = pinned_ip
+                super().connect()
+
+        class PinningPoolManager(urllib3.poolmanager.PoolManager):
+            def _new_pool(self, scheme, host, port, init_pool_kwargs=None):
+                pool = super()._new_pool(scheme, host, port, init_pool_kwargs=init_pool_kwargs)
+                if scheme == 'https':
+                    pool.ConnectionCls = PinningHTTPSConnection
+                else:
+                    pool.ConnectionCls = PinningHTTPConnection
+                return pool
+
+        self.poolmanager = PinningPoolManager(connections, maxsize, block=block, **pool_kwargs)
+
 PRIVATE_IP_RANGES = [
     ipaddress.ip_network('127.0.0.0/8'),
     ipaddress.ip_network('10.0.0.0/8'),
@@ -77,6 +123,8 @@ def validate_url(url_input: str, allow_private: bool = False, **_kwargs):
     if ip_obj is not None:
         if not allow_private and _is_private_ip(ip_obj):
             return False, "", f"Scanning private IP address ({hostname}) is prohibited."
+        _PINNED_IP_CACHE[formatted_url] = str(ip_obj)
+        _PINNED_IP_CACHE[norm_hostname] = str(ip_obj)
     else:
         try:
             # use socket.getaddrinfo to resolve IPv4 and IPv6 addresses
@@ -96,6 +144,10 @@ def validate_url(url_input: str, allow_private: bool = False, **_kwargs):
                         return False, "", f"Domain {hostname} resolves to private IP ({ip_str}), which is prohibited."
                 except ValueError:
                     continue
+
+            first_ip = next(iter(resolved_ips))
+            _PINNED_IP_CACHE[formatted_url] = first_ip
+            _PINNED_IP_CACHE[norm_hostname] = first_ip
         except socket.gaierror:
             return False, "", f"Unable to resolve domain name '{hostname}'. Please check the URL."
 

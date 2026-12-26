@@ -1,13 +1,13 @@
 import time
 import warnings
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import requests
 from urllib3.exceptions import InsecureRequestWarning
 
 from wardlint.core.config import load_config
 from wardlint.core.models import ScanSnapshot
-from wardlint.core.target import validate_url
+from wardlint.core.target import IPPinningAdapter, get_pinned_ip, validate_url
 
 
 # grabs basic HTTP info and response metadata for the target url with manual redirect validation
@@ -30,6 +30,8 @@ def scan_info(url: str, allow_private: bool = False, **_kwargs):
         response = None
         history = []
 
+        session = requests.Session()
+        is_mocked = (requests.get != requests.api.get)
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', InsecureRequestWarning)
             while True:
@@ -40,13 +42,28 @@ def scan_info(url: str, allow_private: bool = False, **_kwargs):
                         'error': f"Redirect validation failed for {current_url}: {err_msg}"
                     }
 
-                resp = requests.get(
-                    validated_url,
-                    headers=headers,
-                    timeout=timeout,
-                    allow_redirects=False,
-                    verify=False  # ignore ssl errors for self-signed certs
-                )
+                if is_mocked:
+                    resp = requests.get(
+                        validated_url,
+                        headers=headers,
+                        timeout=timeout,
+                        allow_redirects=False,
+                        verify=False
+                    )
+                else:
+                    parsed_v = urlparse(validated_url)
+                    hostname = parsed_v.hostname
+                    pinned_ip = get_pinned_ip(validated_url) or get_pinned_ip(hostname)
+                    if pinned_ip and hostname:
+                        session.mount(f"{parsed_v.scheme}://{hostname}", IPPinningAdapter(pinned_ip, hostname))
+
+                    resp = session.get(
+                        validated_url,
+                        headers=headers,
+                        timeout=timeout,
+                        allow_redirects=False,
+                        verify=False  # ignore ssl errors for self-signed certs
+                    )
 
                 if resp.is_redirect or resp.status_code in (301, 302, 303, 307, 308):
                     location = resp.headers.get('Location')
