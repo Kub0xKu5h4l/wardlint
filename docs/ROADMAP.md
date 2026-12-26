@@ -43,8 +43,10 @@
   - GitHub Action (`action.yml`) and CI workflow (`.github/workflows/wardlint.yml`) with build artifact upload and tolerant code scanning integration.
   - Secure non-root Dockerfile container image.
 
-## Phase 6: Documentation & Release (PLANNED)
+## Phase 6: Documentation & Release (COMPLETED)
 - **Goal**: Public open-source release (MIT).
 - **Key Deliverables**:
-  - Comprehensive README, documentation, and screenshots.
-  - PyPI release preparation.
+  - Comprehensive README, LICENSE, CONTRIBUTING, SECURITY, and CHANGELOG.
+  - Security hardening (IP pinning / DNS-rebinding TOCTOU closure, dependency audit and upgrades via pip-audit).
+  - CI/CD workflow (`ci.yml`) for Python 3.10 and 3.12.
+  - PyPI release readiness (sdist, wheel, twine check, clean-venv install test).
