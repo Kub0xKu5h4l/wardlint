@@ -22,7 +22,13 @@
                     
                     <div class="d-flex flex-wrap gap-2">
                         <a href="{{ url_for('download_report', scan_id=scan.id) }}" class="btn btn-primary fw-bold shadow-sm d-inline-flex align-items-center gap-2">
-                            <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+                            <i class="fa-solid fa-file-pdf"></i> Download PDF
+                        </a>
+                        <a href="{{ url_for('download_json', scan_id=scan.id) }}" class="btn btn-outline-primary fw-bold shadow-sm d-inline-flex align-items-center gap-2">
+                            <i class="fa-solid fa-file-code"></i> Download JSON
+                        </a>
+                        <a href="{{ url_for('download_sarif', scan_id=scan.id) }}" class="btn btn-outline-secondary fw-bold shadow-sm d-inline-flex align-items-center gap-2">
+                            <i class="fa-solid fa-shield-halved"></i> Download SARIF
                         </a>
                         <a href="{{ url_for('index') }}" class="btn btn-outline-secondary fw-semibold">
                             <i class="fa-solid fa-rotate-left me-1"></i> New Scan

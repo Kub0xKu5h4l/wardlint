@@ -34,13 +34,14 @@
   - Configurable scoring rules table (`DEFAULT_DEDUCTIONS`, `calculate_score(findings, deductions=...)`).
   - Phase 4c Web UI results integration (OWASP/CWE references, auto-escaped `<pre>` fix snippet blocks) and PDF report generation (full-width remediation sections splitting across pages).
 
-## Phase 5: CI & Ecosystem Integration (PLANNED)
+## Phase 5: CI & Ecosystem Integration (COMPLETED)
 - **Goal**: CI-native reporting and containerization.
 - **Key Deliverables**:
-  - SARIF and JSON report outputs.
-  - GitHub Action.
-  - Docker container image.
-  - Benchmarks against vulnerable test applications.
+  - SARIF 2.1.0 and JSON report outputs (`--format sarif`, `--format json`).
+  - Web UI download endpoints & buttons for PDF, JSON, and SARIF reports.
+  - Vulnerable local test application (`examples/vulnerable-site/`) with characterization tests.
+  - GitHub Action (`action.yml`) and CI workflow (`.github/workflows/wardlint.yml`) with build artifact upload and tolerant code scanning integration.
+  - Secure non-root Dockerfile container image.
 
 ## Phase 6: Documentation & Release (PLANNED)
 - **Goal**: Public open-source release (MIT).

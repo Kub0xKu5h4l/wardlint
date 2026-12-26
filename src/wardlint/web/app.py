@@ -1,13 +1,17 @@
+import json
 import logging
 import os
 import secrets
+from io import BytesIO
 
 from flask import Flask, flash, redirect, render_template, request, send_file, url_for
 
 from wardlint.core.config import load_config
 from wardlint.core.engine import FetchError, ValidationError, run_scan
+from wardlint.core.models import Finding, ScanResult
 from wardlint.mapping import get_references
 from wardlint.remediation import get_fix
+from wardlint.reporting import generate_sarif_string
 from wardlint.reporting.pdf import generate_pdf_report
 from wardlint.storage.sqlite import get_db_connection, init_db
 
@@ -159,6 +163,99 @@ def download_report(scan_id):
         as_attachment=True,
         download_name=f"wardlint_report_{scan_id}.pdf",
         mimetype='application/pdf'
+    )
+
+@app.route('/download/json/<int:scan_id>')
+def download_json(scan_id):
+    conn = get_db_connection()
+    scan_row = conn.execute('SELECT * FROM scans WHERE id = ?', (scan_id,)).fetchone()
+    if not scan_row:
+        conn.close()
+        flash('Scan result was not found.', 'danger')
+        return redirect(url_for('index'))
+    findings_rows = conn.execute('SELECT * FROM findings WHERE scan_id = ?', (scan_id,)).fetchall()
+    conn.close()
+
+    scan_dict = dict(scan_row)
+    findings_list = [dict(f) for f in findings_rows]
+    reconstructed_findings = []
+    for f in findings_list:
+        check_name = f.get('check_name') or f.get('title', '')
+        status = f.get('status', '')
+        refs = get_references(check_name, status)
+        fix_dict = get_fix(check_name, status)
+        f_data = dict(f)
+        f_data['title'] = check_name
+        f_data['references'] = refs
+        f_data['fix'] = fix_dict
+        reconstructed_findings.append(Finding.from_dict(f_data))
+
+    data = {
+        "url": scan_dict.get('target_url'),
+        "final_url": scan_dict.get('final_url'),
+        "status_code": scan_dict.get('status_code'),
+        "response_time": scan_dict.get('response_time'),
+        "server_header": scan_dict.get('server_header'),
+        "content_type": scan_dict.get('content_type'),
+        "https_enabled": scan_dict.get('https_enabled'),
+        "ssl_valid": scan_dict.get('ssl_valid'),
+        "score": scan_dict.get('score'),
+        "risk_level": scan_dict.get('risk_level'),
+        "findings": [f.to_dict() for f in reconstructed_findings]
+    }
+    json_bytes = json.dumps(data, indent=2).encode('utf-8')
+    return send_file(
+        BytesIO(json_bytes),
+        as_attachment=True,
+        download_name=f"wardlint_report_{scan_id}.json",
+        mimetype='application/json'
+    )
+
+@app.route('/download/sarif/<int:scan_id>')
+def download_sarif(scan_id):
+    conn = get_db_connection()
+    scan_row = conn.execute('SELECT * FROM scans WHERE id = ?', (scan_id,)).fetchone()
+    if not scan_row:
+        conn.close()
+        flash('Scan result was not found.', 'danger')
+        return redirect(url_for('index'))
+    findings_rows = conn.execute('SELECT * FROM findings WHERE scan_id = ?', (scan_id,)).fetchall()
+    conn.close()
+
+    scan_dict = dict(scan_row)
+    findings_list = [dict(f) for f in findings_rows]
+    reconstructed_findings = []
+    for f in findings_list:
+        check_name = f.get('check_name') or f.get('title', '')
+        status = f.get('status', '')
+        refs = get_references(check_name, status)
+        fix_dict = get_fix(check_name, status)
+        f_data = dict(f)
+        f_data['title'] = check_name
+        f_data['references'] = refs
+        f_data['fix'] = fix_dict
+        reconstructed_findings.append(Finding.from_dict(f_data))
+
+    scan_result = ScanResult(
+        url=scan_dict.get('target_url', ''),
+        final_url=scan_dict.get('final_url', ''),
+        status_code=scan_dict.get('status_code', 0),
+        response_time=scan_dict.get('response_time', 0.0),
+        server_header=scan_dict.get('server_header', ''),
+        content_type=scan_dict.get('content_type', ''),
+        https_enabled=scan_dict.get('https_enabled', ''),
+        ssl_valid=scan_dict.get('ssl_valid', ''),
+        score=scan_dict.get('score', 0),
+        risk_level=scan_dict.get('risk_level', ''),
+        findings=reconstructed_findings
+    )
+    sarif_str = generate_sarif_string(scan_result)
+    sarif_bytes = sarif_str.encode('utf-8')
+    return send_file(
+        BytesIO(sarif_bytes),
+        as_attachment=True,
+        download_name=f"wardlint_report_{scan_id}.sarif",
+        mimetype='application/sarif+json'
     )
 
 @app.route('/about')

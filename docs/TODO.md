@@ -4,7 +4,7 @@
 - Characterization tests, package layout (`src/wardlint/`), library core engine (`run_scan`), CLI (`wardlint scan`, `wardlint web`), Flask factory, and environment-based configuration implemented and verified (54 passing tests).
 
 ## Phase 2 & Future TODOs:
-- `config.py` vs `load_config()`: File-relative path resolution currently assumes repo checkout structure (`src/wardlint/core/config.py` relative to project root). Needs package installation path support in Phase 2.
+- ~~`config.py` vs `load_config()`: File-relative path resolution currently assumes repo checkout structure (`src/wardlint/core/config.py` relative to project root). Needs package installation path support~~ (Fixed in Phase 5 via non-editable install detection and `~/.wardlint/` fallback).
 - Naming: Only the legacy database filename (`database/securescan.db`) remains (retained per migration policy; UI, PDFs, User-Agent, and branding successfully renamed to WardLint).
 - DNS-rebinding gap (TOCTOU): There is a time-of-check to time-of-use (TOCTOU) window between validating a URL/IP in `validate_url` and executing the HTTP request in `fetch.py` where DNS could rebind. Fully closing this requires pinning the resolved IP in requests/urllib3 connection adapter.
 - ~~Score Calculator: Point deductions are hardcoded in dictionary; moving to config/settings is TODO~~ (Fixed in Phase 4 via `DEFAULT_DEDUCTIONS` and overridable `calculate_score`).
