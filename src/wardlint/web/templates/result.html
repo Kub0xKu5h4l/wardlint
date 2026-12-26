@@ -219,16 +219,16 @@
                                 {% set fix_data = get_fix(item.check_name, item.status) %}
                                 {% if fix_data %}
                                 <div class="mt-2">
-                                    {% if 'guidance' in fix_data %}
-                                    <div class="text-muted small fst-italic mt-1">{{ fix_data.guidance }}</div>
-                                    {% else %}
-                                        {% for server, snippet in fix_data.items() %}
+                                    {% for key, val in fix_data.items() %}
+                                        {% if key == 'guidance' %}
+                                        <div class="text-muted small fst-italic mt-1">{{ val }}</div>
+                                        {% else %}
                                         <div class="mt-2">
-                                            <strong>{{ server|capitalize }}</strong>
-                                            <pre class="bg-light p-2 rounded small mb-1"><code>{{ snippet }}</code></pre>
+                                            <strong>{{ key|capitalize }}</strong>
+                                            <pre class="bg-light p-2 rounded small mb-1"><code>{{ val }}</code></pre>
                                         </div>
-                                        {% endfor %}
-                                    {% endif %}
+                                        {% endif %}
+                                    {% endfor %}
                                 </div>
                                 {% endif %}
                             </td>

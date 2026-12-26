@@ -17,9 +17,6 @@ app = Flask(__name__, template_folder='templates', static_folder='static')
 def create_app(test_config=None):
     cfg = load_config()
 
-    if test_config:
-        app.config.update(test_config)
-
     secret_key = (test_config or {}).get('SECRET_KEY') or cfg['SECRET_KEY']
     if not secret_key:
         secret_key = secrets.token_hex(32)
@@ -128,7 +125,6 @@ def scan():
 def result(scan_id):
     conn = get_db_connection()
     scan_row = conn.execute('SELECT * FROM scans WHERE id = ?', (scan_id,)).fetchone()
-    print("DEBUG SCAN_ROW:", scan_row)
 
     if not scan_row:
         conn.close()
