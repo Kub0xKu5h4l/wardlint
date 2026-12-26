@@ -24,7 +24,7 @@ def block_fetch(monkeypatch):
         {'category': 'Security Headers', 'check_name': 'Strict-Transport-Security', 'status': 'Missing',
          'severity': 'Medium', 'description': 'HSTS missing', 'recommendation': 'Add HSTS'}
     ])
-    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url, resolved_ip=None: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
+    monkeypatch.setattr('wardlint.core.engine.scan_ssl', lambda url, resolved_ips=None: {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'})
     monkeypatch.setattr('wardlint.core.engine.scan_cookies', lambda resp: [
         {'category': 'Cookie Security', 'check_name': "'s' - Secure Flag", 'status': 'Missing',
          'severity': 'Medium', 'description': 'Secure missing', 'recommendation': 'Set Secure'}
@@ -62,9 +62,21 @@ def test_run_scan_fetch_failure(monkeypatch):
 
 def test_run_scan_ssl_validation_used(monkeypatch):
     captured = {}
-    def fake_scan_ssl(url, resolved_ip=None):
+    def fake_scan_ssl(url, resolved_ips=None):
         captured['url'] = url
         return {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'}
     monkeypatch.setattr('wardlint.core.engine.scan_ssl', fake_scan_ssl)
     run_scan('https://example.com')
     assert captured['url'] == 'https://example.com'
+
+def test_run_scan_passes_full_ip_list(monkeypatch):
+    from wardlint.core.target import ValidationResult
+    captured = {}
+    def fake_scan_ssl(url, resolved_ips=None):
+        captured['url'] = url
+        captured['resolved_ips'] = resolved_ips
+        return {'findings': [], 'https_enabled': 'Yes', 'ssl_valid': 'Valid'}
+    monkeypatch.setattr('wardlint.core.engine.validate_url', lambda url, **kwargs: ValidationResult(True, url, '', ['1.2.3.4', '5.6.7.8']))
+    monkeypatch.setattr('wardlint.core.engine.scan_ssl', fake_scan_ssl)
+    run_scan('https://example.com')
+    assert captured['resolved_ips'] == ['1.2.3.4', '5.6.7.8']

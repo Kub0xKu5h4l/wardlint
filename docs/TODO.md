@@ -12,7 +12,7 @@
 - ~~Web UI and PDF reports do not currently display OWASP/CWE references or remediation fix snippets~~ (Fixed in Phase 4c).
 - CLI scanning does not expose a scoring override flag (overrides are programmatic via `calculate_score(findings, deductions=...)`).
 - ~~Module-level `app = create_app()` shim and routes ignoring factory config~~ (Fixed in Phase 6 via factory pattern refactoring).
-- ~~Requests/chardet/charset_normalizer dependency version warning~~ (Fixed in Phase 6 via dependency upgrades to `requests==2.32.3`, `urllib3==2.6.3`, etc.).
+- ~~Requests/chardet/charset_normalizer dependency version warning~~ (Fixed in Phase 6 via dependency upgrades).
 - ~~Passing SPF/DMARC findings still say "Configure..."~~ (Fixed in Phase 4c).
 - ~~The About page's list of checks is outdated~~ (Fixed in Phase 4c).
 - PDF report remediation section utilizes ReportLab flowable paragraphs and tables that split naturally across pages without table-cell overflow.

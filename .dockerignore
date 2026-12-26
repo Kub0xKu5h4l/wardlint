@@ -5,6 +5,8 @@ database
 generated_reports
 .env
 .claude
+CLAUDE.md
+docs/prompts
 __pycache__
 *.pyc
 *.pyo
