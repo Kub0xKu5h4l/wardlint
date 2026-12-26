@@ -12,6 +12,12 @@ WardLint is a **passive web security auditor** designed as a pre-launch security
 - **Multi-Vector Analysis**: Inspects HTTP headers, TLS/SSL certificates, cookies, DNS trust records, and HTML/SRI content.
 - **Pre-Launch Focus**: Built for localhost, staging, and CI environments, not just public websites.
 
+## Screenshots
+
+![WardLint home page](https://raw.githubusercontent.com/Kub0xKu5h4l/wardlint/main/docs/screenshots/web-home.png)
+
+![WardLint scan result](https://raw.githubusercontent.com/Kub0xKu5h4l/wardlint/main/docs/screenshots/web-result.png)
+
 ## Installation
 
 ```bash
