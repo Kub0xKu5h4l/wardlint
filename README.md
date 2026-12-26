@@ -57,7 +57,7 @@ wardlint web --host 127.0.0.1 --port 5000
 Integrate WardLint into your CI/CD pipeline using the official GitHub Action:
 ```yaml
 - name: Run WardLint Security Scan
-  uses: Kub0xKu5h4l/wardlint@main
+  uses: Kub0xKu5h4l/wardlint@v1.0.1
   with:
     target: 'http://127.0.0.1:5001'
     output-format: 'sarif'
