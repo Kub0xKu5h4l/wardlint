@@ -47,3 +47,19 @@ def test_create_app_tables_exist(tmp_path, monkeypatch):
     conn.close()
     assert 'scans' in tables
     assert 'findings' in tables
+
+def test_load_config_non_editable_fallback(monkeypatch, tmp_path):
+    for key in list(os.environ.keys()):
+        if key.startswith('WARDLINT_'):
+            monkeypatch.delenv(key, raising=False)
+    # Simulate non-editable install by placing module path inside site-packages
+    fake_file = tmp_path / "site-packages" / "wardlint" / "core" / "config.py"
+    fake_file.parent.mkdir(parents=True, exist_ok=True)
+    fake_file.write_text("# fake")
+
+    monkeypatch.setattr('wardlint.core.config.__file__', str(fake_file))
+    cfg = load_config()
+    assert ".wardlint" in cfg['DATABASE_PATH']
+    assert ".wardlint" in cfg['REPORTS_DIR']
+
+
